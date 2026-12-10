@@ -70,7 +70,7 @@ public:
     // because SystemSound cannot play a custom file.
     void playPingSound();
 
-    // Public asset folder on device ("/apps/<app-id>/public/hub-icons/"),
+    // Public asset folder on device ("/apps/<app-id>/public/hub_icons/"),
     // passed as pAssetPath to uds_register_client().
     static QString publicAssetPath();
 

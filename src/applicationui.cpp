@@ -35,7 +35,9 @@
 #include <bb/cascades/AbstractPane>
 #include <bb/cascades/Application>
 #include <bb/cascades/LocaleHandler>
+#include <bb/cascades/AbstractCover>
 #include <bb/cascades/QmlDocument>
+#include <bb/device/DisplayInfo>
 #include <bb/system/ApplicationStartupMode>
 #include <bb/system/CardDoneMessage>
 #include <bb/system/CardResizeMessage>
@@ -158,6 +160,56 @@ void ApplicationUI::initFullUI() {
 
   // Set created root object as the application scene
   Application::instance()->setScene(root);
+
+  initActiveFrame();
+}
+
+// Active frame (minimised tile). Image choice by screen:
+//  - Passport (1440 px wide): large frame -> big image, small frame -> small image. The OS picks
+//    the level (see ActiveFrameCover.qml).
+//  - Z10/Z30 (tall 1280 px screens): the big image for the single tile.
+//  - Q10/Q5/Classic (720x720): the medium image for the single tile.
+// Non-Passport devices get the same image on both levels, so whichever level the OS uses
+// looks the same as before.
+void ApplicationUI::initActiveFrame() {
+  bb::device::DisplayInfo display;
+  QSize px = display.pixelSize();
+  int w = px.width();
+  int h = px.height();
+  if (w > h) {
+    int t = w;
+    w = h;
+    h = t;
+  }
+
+  const QString dir = "asset:///images/active_frame/";
+  const QString big = dir + "activeframe_bbcord_big.png";
+  const QString medium = dir + "activeframe_bbcord_medium.png";
+  const QString small = dir + "activeframe_bbcord_small.png";
+
+  QString large;
+  QString little;
+  if (w >= 1440) {
+    large = big;
+    little = small;
+  } else if (h >= 1280) {
+    large = big;
+    little = big;
+  } else {
+    large = medium;
+    little = medium;
+  }
+
+  QmlDocument *cover =
+      QmlDocument::create("asset:///ActiveFrameCover.qml").parent(this);
+  AbstractCover *root = cover->createRootObject<AbstractCover>();
+  if (root) {
+    root->setProperty("largeImage", large);
+    root->setProperty("smallImage", little);
+    Application::instance()->setCover(root);
+  } else {
+    qDebug() << "[ActiveFrame] ActiveFrameCover.qml failed to load";
+  }
 }
 
 void ApplicationUI::initCardUI() {

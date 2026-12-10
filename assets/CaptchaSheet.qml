@@ -71,7 +71,7 @@ Sheet {
         titleBar: TitleBar {
             title: qsTr("CAPTCHA verification")
             dismissAction: ActionItem {
-                imageSource: "asset:///images/icons/accent/caret-left.png"
+                imageSource: "asset:///images/icons/caret-left.png"
                 onTriggered: captchaSheet.close()
             }
         }

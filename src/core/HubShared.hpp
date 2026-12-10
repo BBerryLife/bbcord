@@ -30,7 +30,7 @@ static const char *const SERVICE_TARGET = "ch.michioxd.bbcord.service";
 // App-specific vendor mime type: a generic one made short-tap on a Hub item do nothing.
 static const char *const MIME_TYPE      = "application/vnd.bbcord.hub.chat";
 
-// Item icons; they live in the public hub-icons/ asset folder.
+// Item icons; they live in the public hub_icons/ asset folder.
 static const char *const ICON_UNREAD = "HubItemUnread.png";
 static const char *const ICON_READ   = "HubItemRead.png";
 
@@ -59,7 +59,7 @@ struct ItemState {
     ItemState() : timestampMs(0), unread(0), total(0) {}
 };
 
-// Absolute path of the app's public hub-icons folder, as uds_register_client() expects.
+// Absolute path of the app's public hub_icons folder, as uds_register_client() expects.
 QString publicAssetPath();
 
 // Persistent item state, shared by both processes through QSettings("BBerryLife","BBCordHub").

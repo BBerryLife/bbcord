@@ -38,12 +38,12 @@ Sheet {
         titleBar: TitleBar {
             title: qsTr("Image Viewer")
             dismissAction: ActionItem {
-                imageSource: "asset:///images/icons/accent/caret-left.png"
+                imageSource: "asset:///images/icons/caret-left.png"
                 onTriggered: imagePreviewSheet.close()
             }
 
             acceptAction: ActionItem {
-                imageSource: "asset:///images/icons/accent/ic_save_image.png"
+                imageSource: "asset:///images/icons/ic_save_image.png"
                 enabled: !imagePreview.loading && imagePreview.imageSource !== ""
 
                 onTriggered: {

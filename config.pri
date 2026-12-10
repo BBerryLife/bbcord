@@ -3,16 +3,11 @@ BASEDIR = $$quote($$_PRO_FILE_PWD_)
 
 device {
     CONFIG(debug, debug|release) {
-        profile {
-            CONFIG += \
-                config_pri_assets \
-                config_pri_source_group1
-        } else {
+        !profile {
             CONFIG += \
                 config_pri_assets \
                 config_pri_source_group1
         }
-
     }
 
     CONFIG(release, debug|release) {
@@ -37,6 +32,7 @@ simulator {
 config_pri_assets {
     OTHER_FILES += \
         $$quote($$BASEDIR/assets/About.qml) \
+        $$quote($$BASEDIR/assets/ActiveFrameCover.qml) \
         $$quote($$BASEDIR/assets/CaptchaSheet.qml) \
         $$quote($$BASEDIR/assets/ChannelMemberList.qml) \
         $$quote($$BASEDIR/assets/ChatCard.qml) \
@@ -53,145 +49,61 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/UserSheet.qml) \
         $$quote($$BASEDIR/assets/components/SettingItem.qml) \
         $$quote($$BASEDIR/assets/icon.png) \
-        $$quote($$BASEDIR/assets/images/default-avt.png) \
+        $$quote($$BASEDIR/assets/images/active_frame/activeframe_bbcord_big.png) \
+        $$quote($$BASEDIR/assets/images/active_frame/activeframe_bbcord_medium.png) \
+        $$quote($$BASEDIR/assets/images/active_frame/activeframe_bbcord_small.png) \
+        $$quote($$BASEDIR/assets/images/default_avt.png) \
         $$quote($$BASEDIR/assets/images/demo.png) \
-        $$quote($$BASEDIR/assets/images/icons/accent/caret-left.png) \
-        $$quote($$BASEDIR/assets/images/icons/accent/ic_save_image.png) \
-        $$quote($$BASEDIR/assets/images/icons/accent/users.png) \
         $$quote($$BASEDIR/assets/images/icons/action_delete.png) \
         $$quote($$BASEDIR/assets/images/icons/action_icon_search.png) \
         $$quote($$BASEDIR/assets/images/icons/caret-down.png) \
+        $$quote($$BASEDIR/assets/images/icons/caret-left.png) \
         $$quote($$BASEDIR/assets/images/icons/first.png) \
         $$quote($$BASEDIR/assets/images/icons/hash.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_channel_thread.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_chat_leave.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_chat_multiperson.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_copy.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_download.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_edit.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_emoticon_enabled_white.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_folder_color.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_forward_message.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_info.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_keyboard_disabled.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_keyboard_enabled.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_link.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_menu.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_notifications_off.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_notifications_on.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_open.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_pin.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_reload.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_reply.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_save_image.png) \
+        $$quote($$BASEDIR/assets/images/icons/ic_share.png) \
         $$quote($$BASEDIR/assets/images/icons/ic_sign_out.png) \
         $$quote($$BASEDIR/assets/images/icons/paperclip-disabled.png) \
         $$quote($$BASEDIR/assets/images/icons/paperclip-hold.png) \
         $$quote($$BASEDIR/assets/images/icons/paperclip.png) \
         $$quote($$BASEDIR/assets/images/icons/send.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_audio_active.png) \
+        $$quote($$BASEDIR/assets/images/icons/settings/ca_bugreport.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_data_management.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_message_error.png) \
+        $$quote($$BASEDIR/assets/images/icons/settings/ca_notification.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_security_wipe.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_sms.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_softwarelogtool.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_storage_access.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/desktop.ini) \
         $$quote($$BASEDIR/assets/images/icons/speaker.png) \
+        $$quote($$BASEDIR/assets/images/icons/users.png) \
         $$quote($$BASEDIR/assets/images/icons/x-disabled.png) \
         $$quote($$BASEDIR/assets/images/icons/x-hold.png) \
         $$quote($$BASEDIR/assets/images/icons/x.png) \
         $$quote($$BASEDIR/assets/main.qml) \
         $$quote($$BASEDIR/assets/media/ImagePreview.qml)
-}
-
-config_pri_source_group1 {
-    SOURCES += \
-        $$quote($$BASEDIR/src/applicationui.cpp) \
-        $$quote($$BASEDIR/src/core/AppStore.cpp) \
-        $$quote($$BASEDIR/src/core/AttachmentImageCacheWorker.cpp) \
-        $$quote($$BASEDIR/src/core/AvatarCacheWorker.cpp) \
-        $$quote($$BASEDIR/src/core/Client.cpp) \
-        $$quote($$BASEDIR/src/core/HubIntegration.cpp) \
-        $$quote($$BASEDIR/src/core/HubShared.cpp) \
-        $$quote($$BASEDIR/src/core/client/AvatarManager.cpp) \
-        $$quote($$BASEDIR/src/core/client/AvatarState.cpp) \
-        $$quote($$BASEDIR/src/core/client/CacheManager.cpp) \
-        $$quote($$BASEDIR/src/core/client/ClientState.cpp) \
-        $$quote($$BASEDIR/src/core/client/GatewayHandler.cpp) \
-        $$quote($$BASEDIR/src/core/client/ItemMapper.cpp) \
-        $$quote($$BASEDIR/src/core/client/MessageCache.cpp) \
-        $$quote($$BASEDIR/src/core/client/PermissionUtils.cpp) \
-        $$quote($$BASEDIR/src/core/client/SortUtils.cpp) \
-        $$quote($$BASEDIR/src/core/discord/DiscordUtils.cpp) \
-        $$quote($$BASEDIR/src/core/discord/Gateway.cpp) \
-        $$quote($$BASEDIR/src/core/discord/GatewayEvents.cpp) \
-        $$quote($$BASEDIR/src/core/discord/GatewayWorker.cpp) \
-        $$quote($$BASEDIR/src/core/discord/JsonParser.cpp) \
-        $$quote($$BASEDIR/src/core/discord/NetworkWorker.cpp) \
-        $$quote($$BASEDIR/src/core/discord/RestClient.cpp) \
-        $$quote($$BASEDIR/src/core/discord/RestClientRequests.cpp) \
-        $$quote($$BASEDIR/src/core/discord/rest/Avatar.cpp) \
-        $$quote($$BASEDIR/src/core/discord/rest/Channel.cpp) \
-        $$quote($$BASEDIR/src/core/discord/rest/Guild.cpp) \
-        $$quote($$BASEDIR/src/core/discord/rest/Login.cpp) \
-        $$quote($$BASEDIR/src/core/discord/rest/Message.cpp) \
-        $$quote($$BASEDIR/src/core/models/Models.cpp) \
-        $$quote($$BASEDIR/src/core/modules/Chat.cpp) \
-        $$quote($$BASEDIR/src/core/modules/DM.cpp) \
-        $$quote($$BASEDIR/src/core/modules/GuildChannels.cpp) \
-        $$quote($$BASEDIR/src/core/modules/Guilds.cpp) \
-        $$quote($$BASEDIR/src/core/modules/User.cpp) \
-        $$quote($$BASEDIR/src/core/modules/Worker.cpp) \
-        $$quote($$BASEDIR/src/main.cpp) \
-        $$quote($$BASEDIR/src/ui/AboutController.cpp) \
-        $$quote($$BASEDIR/src/ui/ChatController.cpp) \
-        $$quote($$BASEDIR/src/ui/DmListController.cpp) \
-        $$quote($$BASEDIR/src/ui/ImagePreview.cpp) \
-        $$quote($$BASEDIR/src/ui/MainPageController.cpp) \
-        $$quote($$BASEDIR/src/ui/MemberListController.cpp) \
-        $$quote($$BASEDIR/src/ui/ServerListController.cpp) \
-        $$quote($$BASEDIR/src/ui/SettingsController.cpp) \
-        $$quote($$BASEDIR/src/utils/EmojiUtils.cpp) \
-        $$quote($$BASEDIR/src/utils/Logger.cpp) \
-        $$quote($$BASEDIR/src/utils/MarkdownParser.cpp)
-
-    HEADERS += \
-        $$quote($$BASEDIR/src/applicationui.hpp) \
-        $$quote($$BASEDIR/src/core/AppStore.hpp) \
-        $$quote($$BASEDIR/src/core/AttachmentImageCacheWorker.hpp) \
-        $$quote($$BASEDIR/src/core/AvatarCacheWorker.hpp) \
-        $$quote($$BASEDIR/src/core/Client.hpp) \
-        $$quote($$BASEDIR/src/core/HubIntegration.hpp) \
-        $$quote($$BASEDIR/src/core/HubShared.hpp) \
-        $$quote($$BASEDIR/src/core/ServiceHandoff.hpp) \
-        $$quote($$BASEDIR/src/core/ServiceSession.hpp) \
-        $$quote($$BASEDIR/src/core/client/AvatarManager.hpp) \
-        $$quote($$BASEDIR/src/core/client/AvatarState.hpp) \
-        $$quote($$BASEDIR/src/core/client/CacheManager.hpp) \
-        $$quote($$BASEDIR/src/core/client/ClientState.hpp) \
-        $$quote($$BASEDIR/src/core/client/GatewayHandler.hpp) \
-        $$quote($$BASEDIR/src/core/client/ItemMapper.hpp) \
-        $$quote($$BASEDIR/src/core/client/MessageCache.hpp) \
-        $$quote($$BASEDIR/src/core/client/PermissionUtils.hpp) \
-        $$quote($$BASEDIR/src/core/client/SortUtils.hpp) \
-        $$quote($$BASEDIR/src/core/discord/DiscordUtils.hpp) \
-        $$quote($$BASEDIR/src/core/discord/Gateway.hpp) \
-        $$quote($$BASEDIR/src/core/discord/GatewayWorker.hpp) \
-        $$quote($$BASEDIR/src/core/discord/JsonParser.hpp) \
-        $$quote($$BASEDIR/src/core/discord/NetworkWorker.hpp) \
-        $$quote($$BASEDIR/src/core/discord/RestClient.hpp) \
-        $$quote($$BASEDIR/src/core/discord/StreamScanner.hpp) \
-        $$quote($$BASEDIR/src/core/discord/TlsTrust.hpp) \
-        $$quote($$BASEDIR/src/core/models/Models.hpp) \
-        $$quote($$BASEDIR/src/core/modules/Chat.hpp) \
-        $$quote($$BASEDIR/src/core/modules/DM.hpp) \
-        $$quote($$BASEDIR/src/core/modules/FeatureConstants.hpp) \
-        $$quote($$BASEDIR/src/core/modules/GuildChannels.hpp) \
-        $$quote($$BASEDIR/src/core/modules/Guilds.hpp) \
-        $$quote($$BASEDIR/src/core/modules/User.hpp) \
-        $$quote($$BASEDIR/src/core/modules/Worker.hpp) \
-        $$quote($$BASEDIR/src/ui/AboutController.hpp) \
-        $$quote($$BASEDIR/src/ui/ChatController.hpp) \
-        $$quote($$BASEDIR/src/ui/DmListController.hpp) \
-        $$quote($$BASEDIR/src/ui/ImagePreview.hpp) \
-        $$quote($$BASEDIR/src/ui/MainPageController.hpp) \
-        $$quote($$BASEDIR/src/ui/MemberListController.hpp) \
-        $$quote($$BASEDIR/src/ui/ServerListController.hpp) \
-        $$quote($$BASEDIR/src/ui/SettingsController.hpp) \
-        $$quote($$BASEDIR/src/utils/EmojiUtils.hpp) \
-        $$quote($$BASEDIR/src/utils/Logger.hpp) \
-        $$quote($$BASEDIR/src/utils/MarkdownParser.hpp)
 }
 
 CONFIG += precompile_header
@@ -200,51 +112,6 @@ PRECOMPILED_HEADER = $$quote($$BASEDIR/precompiled.h)
 
 lupdate_inclusion {
     SOURCES += \
-        $$quote($$BASEDIR/../src/*.c) \
-        $$quote($$BASEDIR/../src/*.c++) \
-        $$quote($$BASEDIR/../src/*.cc) \
-        $$quote($$BASEDIR/../src/*.cpp) \
-        $$quote($$BASEDIR/../src/*.cxx) \
-        $$quote($$BASEDIR/../src/core/*.c) \
-        $$quote($$BASEDIR/../src/core/*.c++) \
-        $$quote($$BASEDIR/../src/core/*.cc) \
-        $$quote($$BASEDIR/../src/core/*.cpp) \
-        $$quote($$BASEDIR/../src/core/*.cxx) \
-        $$quote($$BASEDIR/../src/core/client/*.c) \
-        $$quote($$BASEDIR/../src/core/client/*.c++) \
-        $$quote($$BASEDIR/../src/core/client/*.cc) \
-        $$quote($$BASEDIR/../src/core/client/*.cpp) \
-        $$quote($$BASEDIR/../src/core/client/*.cxx) \
-        $$quote($$BASEDIR/../src/core/discord/*.c) \
-        $$quote($$BASEDIR/../src/core/discord/*.c++) \
-        $$quote($$BASEDIR/../src/core/discord/*.cc) \
-        $$quote($$BASEDIR/../src/core/discord/*.cpp) \
-        $$quote($$BASEDIR/../src/core/discord/*.cxx) \
-        $$quote($$BASEDIR/../src/core/discord/rest/*.c) \
-        $$quote($$BASEDIR/../src/core/discord/rest/*.c++) \
-        $$quote($$BASEDIR/../src/core/discord/rest/*.cc) \
-        $$quote($$BASEDIR/../src/core/discord/rest/*.cpp) \
-        $$quote($$BASEDIR/../src/core/discord/rest/*.cxx) \
-        $$quote($$BASEDIR/../src/core/models/*.c) \
-        $$quote($$BASEDIR/../src/core/models/*.c++) \
-        $$quote($$BASEDIR/../src/core/models/*.cc) \
-        $$quote($$BASEDIR/../src/core/models/*.cpp) \
-        $$quote($$BASEDIR/../src/core/models/*.cxx) \
-        $$quote($$BASEDIR/../src/core/modules/*.c) \
-        $$quote($$BASEDIR/../src/core/modules/*.c++) \
-        $$quote($$BASEDIR/../src/core/modules/*.cc) \
-        $$quote($$BASEDIR/../src/core/modules/*.cpp) \
-        $$quote($$BASEDIR/../src/core/modules/*.cxx) \
-        $$quote($$BASEDIR/../src/ui/*.c) \
-        $$quote($$BASEDIR/../src/ui/*.c++) \
-        $$quote($$BASEDIR/../src/ui/*.cc) \
-        $$quote($$BASEDIR/../src/ui/*.cpp) \
-        $$quote($$BASEDIR/../src/ui/*.cxx) \
-        $$quote($$BASEDIR/../src/utils/*.c) \
-        $$quote($$BASEDIR/../src/utils/*.c++) \
-        $$quote($$BASEDIR/../src/utils/*.cc) \
-        $$quote($$BASEDIR/../src/utils/*.cpp) \
-        $$quote($$BASEDIR/../src/utils/*.cxx) \
         $$quote($$BASEDIR/../assets/*.qml) \
         $$quote($$BASEDIR/../assets/*.js) \
         $$quote($$BASEDIR/../assets/*.qs) \
@@ -254,12 +121,12 @@ lupdate_inclusion {
         $$quote($$BASEDIR/../assets/images/*.qml) \
         $$quote($$BASEDIR/../assets/images/*.js) \
         $$quote($$BASEDIR/../assets/images/*.qs) \
+        $$quote($$BASEDIR/../assets/images/active_frame/*.qml) \
+        $$quote($$BASEDIR/../assets/images/active_frame/*.js) \
+        $$quote($$BASEDIR/../assets/images/active_frame/*.qs) \
         $$quote($$BASEDIR/../assets/images/icons/*.qml) \
         $$quote($$BASEDIR/../assets/images/icons/*.js) \
         $$quote($$BASEDIR/../assets/images/icons/*.qs) \
-        $$quote($$BASEDIR/../assets/images/icons/accent/*.qml) \
-        $$quote($$BASEDIR/../assets/images/icons/accent/*.js) \
-        $$quote($$BASEDIR/../assets/images/icons/accent/*.qs) \
         $$quote($$BASEDIR/../assets/images/icons/settings/*.qml) \
         $$quote($$BASEDIR/../assets/images/icons/settings/*.js) \
         $$quote($$BASEDIR/../assets/images/icons/settings/*.qs) \
@@ -267,12 +134,6 @@ lupdate_inclusion {
         $$quote($$BASEDIR/../assets/media/*.js) \
         $$quote($$BASEDIR/../assets/media/*.qs)
 
-    HEADERS += \
-        $$quote($$BASEDIR/../src/*.h) \
-        $$quote($$BASEDIR/../src/*.h++) \
-        $$quote($$BASEDIR/../src/*.hh) \
-        $$quote($$BASEDIR/../src/*.hpp) \
-        $$quote($$BASEDIR/../src/*.hxx)
 }
 
 TRANSLATIONS = $$quote($${TARGET}.ts)

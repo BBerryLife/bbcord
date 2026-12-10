@@ -8,7 +8,6 @@ Page {
     id: chatPage
 
     property string channelName: "general"
-    property alias title: titleBar.title
 
     property string replyMessageId: ""
     property string replyAuthor: ""
@@ -23,8 +22,16 @@ Page {
     property bool olderScrollReady: false
     property bool compactMessageEnabled: false
     property bool hasComposedText: false
+    // Header bell state. UI only for now: nothing is sent to Discord yet.
+    property bool channelNotificationsOn: true
+    // True once the page has left the navigation stack (see handlePopped()).
+    property bool closeHandled: false
 
+    // Kept for programmatic close; the header has no back button, the page is closed by
+    // swiping it away (NavigationPane peek/pop).
     signal backRequested
+    // Emitted once when the page leaves the stack, by swipe or by backRequested -> pop().
+    signal closed
     signal memberListRequested
     signal channelMentionRequested(string channelId, string channelName, bool isForum)
 
@@ -32,25 +39,119 @@ Page {
     // directly for Forum/Media channels.
     actionBarVisibility: ChromeVisibility.Hidden
 
+    // Native TitleBar in free-form mode: the channel header lives in it. Left: "#" + channel
+    // name. Right: threads, notifications, pin, menu. Only the notification bell changes state
+    // so far; the other buttons are placeholders for later features. A free-form title bar has
+    // no back button: swipe the page away to close it.
     titleBar: TitleBar {
         id: titleBar
-        title: chatPage.channelName
-        visibility: ChromeVisibility.Visible
+        kind: TitleBarKind.FreeForm
+        scrollBehavior: TitleBarScrollBehavior.Sticky
 
-        dismissAction: ActionItem {
-            imageSource: "asset:///images/icons/accent/caret-left.png"
+        kindProperties: FreeFormTitleBarKindProperties {
+            Container {
+                id: channelHeader
+                horizontalAlignment: HorizontalAlignment.Fill
+                preferredHeight: ui.du(8.0)
+                minHeight: ui.du(8.0)
+                maxHeight: ui.du(8.0)
+                background: Color.create("#18191C")
+                leftPadding: ui.du(1.5)
+                rightPadding: ui.du(0.5)
 
-            onTriggered: {
-                chatPage.deactivatePage();
-                chatPage.backRequested();
-            }
-        }
+                layout: StackLayout {
+                    orientation: LayoutOrientation.LeftToRight
+                }
 
-        acceptAction: ActionItem {
-            imageSource: "asset:///images/icons/accent/users.png"
+                Container {
+                    layoutProperties: StackLayoutProperties {
+                        spaceQuota: 1.0
+                    }
+                    verticalAlignment: VerticalAlignment.Center
 
-            onTriggered: {
-                chatPage.memberListRequested();
+                    layout: StackLayout {
+                        orientation: LayoutOrientation.LeftToRight
+                    }
+
+                    ImageView {
+                        verticalAlignment: VerticalAlignment.Center
+                        imageSource: "asset:///images/icons/hash.png"
+                        preferredWidth: ui.du(4.0)
+                        preferredHeight: ui.du(4.0)
+                        minWidth: ui.du(4.0)
+                        minHeight: ui.du(4.0)
+                        rightMargin: ui.du(0.5)
+                    }
+
+                    Label {
+                        layoutProperties: StackLayoutProperties {
+                            spaceQuota: 1.0
+                        }
+                        verticalAlignment: VerticalAlignment.Center
+                        text: chatPage.channelName
+                        multiline: false
+                        textStyle.fontSize: FontSize.Medium
+                        textStyle.fontWeight: FontWeight.Bold
+                        textStyle.color: Color.create("#F2F3F5")
+                    }
+                }
+
+                ImageButton {
+                    id: threadsButton
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: ui.du(6.5)
+                    preferredHeight: ui.du(6.5)
+                    defaultImageSource: "asset:///images/icons/ic_channel_thread.png"
+                    pressedImageSource: "asset:///images/icons/ic_channel_thread.png"
+                    disabledImageSource: "asset:///images/icons/ic_channel_thread.png"
+
+                    onClicked: {
+                        // TODO: channel threads (later).
+                    }
+                }
+
+                ImageButton {
+                    id: notificationsButton
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: ui.du(6.5)
+                    preferredHeight: ui.du(6.5)
+                    defaultImageSource: chatPage.channelNotificationsOn ? "asset:///images/icons/ic_notifications_on.png" : "asset:///images/icons/ic_notifications_off.png"
+                    pressedImageSource: chatPage.channelNotificationsOn ? "asset:///images/icons/ic_notifications_on.png" : "asset:///images/icons/ic_notifications_off.png"
+                    disabledImageSource: chatPage.channelNotificationsOn ? "asset:///images/icons/ic_notifications_on.png" : "asset:///images/icons/ic_notifications_off.png"
+
+                    onClicked: {
+                        // TODO: real per-channel mute (later); for now it only flips the icon.
+                        chatPage.channelNotificationsOn = ! chatPage.channelNotificationsOn;
+                    }
+                }
+
+                ImageButton {
+                    id: pinButton
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: ui.du(6.5)
+                    preferredHeight: ui.du(6.5)
+                    defaultImageSource: "asset:///images/icons/ic_pin.png"
+                    pressedImageSource: "asset:///images/icons/ic_pin.png"
+                    disabledImageSource: "asset:///images/icons/ic_pin.png"
+
+                    onClicked: {
+                        // TODO: pinned messages (later).
+                    }
+                }
+
+                ImageButton {
+                    id: menuButton
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: ui.du(6.5)
+                    preferredHeight: ui.du(6.5)
+                    defaultImageSource: "asset:///images/icons/ic_menu.png"
+                    pressedImageSource: "asset:///images/icons/ic_menu.png"
+                    disabledImageSource: "asset:///images/icons/ic_menu.png"
+
+                    onClicked: {
+                        // TODO: channel menu (later). memberListRequested() is still available for it.
+                    }
+                }
             }
         }
     }
@@ -615,6 +716,22 @@ Page {
                     }
                 }
 
+                // Emoticon button, left of Send. Placeholder: the emoji picker comes later.
+                ImageButton {
+                    id: emoticonButton
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: ui.du(7.0)
+                    preferredHeight: ui.du(7.0)
+
+                    defaultImageSource: "asset:///images/icons/ic_emoticon_enabled_white.png"
+                    pressedImageSource: "asset:///images/icons/ic_emoticon_enabled_white.png"
+                    disabledImageSource: "asset:///images/icons/ic_emoticon_enabled_white.png"
+
+                    onClicked: {
+                        // TODO: emoji picker (later).
+                    }
+                }
+
                 ImageButton {
                     id: sendButton
                     verticalAlignment: VerticalAlignment.Center
@@ -817,10 +934,23 @@ Page {
         // Reset on channel change: ids are per-channel, so an old id could match a
         // different message in the new channel.
         highlightedMessageId = "";
+        channelNotificationsOn = true;
     }
 
     function deactivatePage() {
         active = false;
+    }
+
+    // Called by main.qml's onPopTransitionEnded for every popped page. A swipe-close pops the
+    // page without any QML handler of ours running, so the channel cleanup that the old back
+    // button did (via backRequested) now hangs off closed(), emitted here exactly once.
+    function handlePopped() {
+        if (closeHandled) {
+            return;
+        }
+        closeHandled = true;
+        deactivatePage();
+        closed();
     }
 
     function openImagePreview(url, imageWidth, imageHeight) {

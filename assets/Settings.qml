@@ -14,7 +14,7 @@ Sheet {
         titleBar: TitleBar {
             title: qsTr("Settings")
             dismissAction: ActionItem {
-                imageSource: "asset:///images/icons/accent/caret-left.png"
+                imageSource: "asset:///images/icons/caret-left.png"
                 onTriggered: settingsSheet.close()
             }
         }

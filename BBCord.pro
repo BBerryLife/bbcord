@@ -9,6 +9,8 @@ LIBS += -lbbdata
 LIBS += -lbbmultimedia
 LIBS += -lbbsystem
 LIBS += -lbbplatform
+# -lbbdevice: bb::device::DisplayInfo, used to pick the active frame image.
+LIBS += -lbbdevice
 LIBS += -lsocket
 LIBS += -lm
 LIBS += -lz
@@ -54,6 +56,7 @@ device {
 }
 
 include(config.pri)
+include(sources.pri)
 
 CONFIG -= precompile_header
 CONFIG -= precompiled_header
@@ -62,4 +65,3 @@ QMAKE_CFLAGS_USE_PRECOMPILE =
 QMAKE_CXXFLAGS_USE_PRECOMPILE =
 QMAKE_CFLAGS_PRECOMPILE =
 QMAKE_CXXFLAGS_PRECOMPILE =
-

@@ -18,7 +18,7 @@ Page {
     function updateActiveChatChannelName(newName) {
         activeChatChannelName = newName;
         if (activeChatPage) {
-            // ChatCard.qml's titleBar.title is bound to channelName (title: chatPage.channelName), so this alone updates it.
+            // ChatCard.qml's header label is bound to channelName, so this alone updates it.
             activeChatPage.channelName = newName;
         }
     }
@@ -355,10 +355,7 @@ Page {
         if (page) {
             chatController.openChannel(channelId, guildId, channelName);
             page.channelName = channelName;
-            // Do not assign page.title here: ChatCard.qml's titleBar binds
-            // title: chatPage.channelName via the "title" alias, and assigning to a bound
-            // property permanently breaks the binding, freezing the title bar.
-            // page.channelName above is enough.
+            // The header label binds to channelName, so page.channelName above is enough.
             page.compactMessageEnabled = settingsController.compactMessageEnabled;
             // Lets main.qml find this page later if channelName arrived empty (Hub invoke).
             mainPage.activeChatPage = page;
@@ -376,7 +373,10 @@ Page {
                     mainPage.openChat(mentionedChannelId, guildId, mentionedChannelName);
                 }
             });
-            page.backRequested.connect(function () {
+            // Runs once whenever the chat page leaves the stack: by swipe (no back button any
+            // more) or via backRequested. ChatCard.handlePopped() is called from main.qml's
+            // onPopTransitionEnded.
+            page.closed.connect(function () {
                 // Tell the C++ side the user left the channel (ChatController::closeChannel()/
                 // AppStore::clearChannelSelection()), or later messages count as read live.
                 chatController.closeChannel();
@@ -385,6 +385,8 @@ Page {
                     mainPage.activeChatChannelId = "";
                     mainPage.activeChatChannelName = "";
                 }
+            });
+            page.backRequested.connect(function () {
                 if (mainPage.navigationPane) {
                     mainPage.navigationPane.pop();
                 }

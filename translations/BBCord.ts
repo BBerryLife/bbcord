@@ -156,57 +156,57 @@
 <context>
     <name>ChatCard</name>
     <message>
-        <location filename="../assets/ChatCard.qml" line="336"/>
+        <location filename="../assets/ChatCard.qml" line="437"/>
         <source>Loading more messages...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="417"/>
+        <location filename="../assets/ChatCard.qml" line="518"/>
         <source>Replying to </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="449"/>
+        <location filename="../assets/ChatCard.qml" line="550"/>
         <source>Attachments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="516"/>
+        <location filename="../assets/ChatCard.qml" line="617"/>
         <source>File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="591"/>
+        <location filename="../assets/ChatCard.qml" line="692"/>
         <source>Message </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="647"/>
+        <location filename="../assets/ChatCard.qml" line="764"/>
         <source>Editing message</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="673"/>
+        <location filename="../assets/ChatCard.qml" line="790"/>
         <source>First message in this DM</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="674"/>
+        <location filename="../assets/ChatCard.qml" line="791"/>
         <source>Discord&apos;s spam filter often flags a first DM sent from a third-party client, and the account can be restricted or banned. To be safe, send the first message from the official Discord app, then reply here. Send anyway?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="675"/>
+        <location filename="../assets/ChatCard.qml" line="792"/>
         <source>Send anyway</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="676"/>
+        <location filename="../assets/ChatCard.qml" line="793"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="698"/>
+        <location filename="../assets/ChatCard.qml" line="815"/>
         <source>Attach files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -271,6 +271,16 @@
 <context>
     <name>ImagePreview</name>
     <message>
+        <location filename="../assets/media/ImagePreview.qml" line="39"/>
+        <source>Image Viewer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/media/ImagePreview.qml" line="409"/>
+        <source>Saved image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../src/ui/ImagePreview.cpp" line="61"/>
         <source>Loading image...</source>
         <translation type="unfinished"></translation>
@@ -303,16 +313,6 @@
     <message>
         <location filename="../src/ui/ImagePreview.cpp" line="163"/>
         <source>Loading image... %1%</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../assets/media/ImagePreview.qml" line="39"/>
-        <source>Image Viewer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../assets/media/ImagePreview.qml" line="409"/>
-        <source>Saved image</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -373,7 +373,7 @@
 <context>
     <name>MainPage</name>
     <message>
-        <location filename="../assets/MainPage.qml" line="470"/>
+        <location filename="../assets/MainPage.qml" line="472"/>
         <source>Forums #</source>
         <translation type="unfinished"></translation>
     </message>
