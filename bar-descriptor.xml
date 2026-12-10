@@ -31,29 +31,35 @@
        <platformArchitecture>armle-v7</platformArchitecture>
        <entryPointType>Qnx/Elf</entryPointType>
        <asset entryPointId="BBCord" path="arm/o.le-v7-g/BBCord" entry="true" type="Qnx/Elf">BBCord</asset>
-       <asset entryPointId="BBCordHeadless" path="../BBCordHeadless/arm/BBCordHeadless" type="Qnx/Elf">BBCordHeadless</asset>
+       <asset entryPointId="BBCordHeadless" path="headless/arm/BBCordHeadless" type="Qnx/Elf">BBCordHeadless</asset>
     </configuration>
     <configuration name="Device-Release">
        <entryPointType>Qnx/Cascades</entryPointType>
        <platformArchitecture>armle-v7</platformArchitecture>
        <asset entryPointId="BBCord" path="arm/o.le-v7/BBCord.so" entry="true" type="Qnx/Elf">BBCord.so</asset>
-       <asset entryPointId="BBCordHeadless" path="../BBCordHeadless/arm/BBCordHeadless" type="Qnx/Elf">BBCordHeadless</asset>
+       <asset entryPointId="BBCordHeadless" path="headless/arm/BBCordHeadless" type="Qnx/Elf">BBCordHeadless</asset>
     </configuration>
     <configuration name="Device-Profile">
        <platformArchitecture>armle-v7</platformArchitecture>
        <entryPointType>Qnx/Elf</entryPointType>
        <asset entryPointId="BBCord" path="arm-p/o.le-v7-g/BBCord" entry="true" type="Qnx/Elf">BBCord</asset>
-       <asset entryPointId="BBCordHeadless" path="../BBCordHeadless/arm/BBCordHeadless" type="Qnx/Elf">BBCordHeadless</asset>
+       <asset entryPointId="BBCordHeadless" path="headless/arm/BBCordHeadless" type="Qnx/Elf">BBCordHeadless</asset>
     </configuration>
     <configuration name="Simulator-Debug">
        <platformArchitecture>x86</platformArchitecture>
        <entryPointType>Qnx/Elf</entryPointType>
        <asset entryPointId="BBCord" path="x86/o-g/BBCord" entry="true" type="Qnx/Elf">BBCord</asset>
-       <asset entryPointId="BBCordHeadless" path="../BBCordHeadless/x86/BBCordHeadless" type="Qnx/Elf">BBCordHeadless</asset>
+       <asset entryPointId="BBCordHeadless" path="headless/x86/BBCordHeadless" type="Qnx/Elf">BBCordHeadless</asset>
     </configuration>
+    <configuration name="Device-Coverage">       <platformArchitecture>armle-v7</platformArchitecture>
+</configuration>
+    <configuration name="Simulator-Profile">       <platformArchitecture>x86</platformArchitecture>
+</configuration>
+    <configuration name="Simulator-Coverage">       <platformArchitecture>x86</platformArchitecture>
+</configuration>
 
-    <!-- Two entry points: the UI (BBCord) and the headless service (BBCordHeadless project,
-         built separately; compiles the BBCord core from src/). While the UI is closed the
+    <!-- Two entry points: the UI (BBCord) and the headless service (headless/ project,
+         built by the top-level Makefile; compiles the BBCord core from src/). While the UI is closed the
          service keeps the Discord gateway connected so DMs/mentions still reach Hub, and it
          handles Hub's Mark Read / Mark Unread / Delete in the background instead of
          launching the UI. -->
@@ -129,14 +135,14 @@
          UDS calls). Folder name must not start with the string "assets" -
          Momentics (NDK 10.3.1) appears to reject public asset folder names
          that share that prefix with the already-declared "assets" rule. -->
-    <asset path="hub-icons" public="true">hub-icons</asset>
+    <asset path="hub_icons" public="true">hub_icons</asset>
 
     <!-- All app sounds live in the PUBLIC asset folder audio/ (installed as
          /apps/<appId>/public/audio/), not in assets/: the system Notification service
          plays the background ping (HubIntegration::postBackgroundAlert()) and cannot read
          the private assets/ folder. Everything that plays them uses file:/// URLs from
          HubIntegration::publicAssetUrl(). Folder name must not start with "assets"
-         (see the hub-icons note above). -->
+         (see the hub_icons note above). -->
     <asset path="audio" public="true">audio</asset>
 
     <!-- Fix (short-tap on a Hub item doesn't open the app): rebuilt

@@ -14,11 +14,12 @@ Page {
     property string activeChatChannelId: ""
     property string activeChatChannelName: ""
     property variant activeChatPage: null
+    property string activeChatGuildId: ""
 
     function updateActiveChatChannelName(newName) {
         activeChatChannelName = newName;
         if (activeChatPage) {
-            // ChatCard.qml's titleBar.title is bound to channelName (title: chatPage.channelName), so this alone updates it.
+            // ChatCard.qml's header label is bound to channelName, so this alone updates it.
             activeChatPage.channelName = newName;
         }
     }
@@ -349,21 +350,29 @@ Page {
         }
     }
 
-    function openChat(channelId, guildId, channelName) {
+    function openChat(channelId, guildId, channelName, isThread) {
         var page = chatCardDefinition.createObject();
 
         if (page) {
+            // A chat opened on top of another one (thread, #mention) shares chatController,
+            // so remember the one underneath and reload it when this page closes.
+            var previousPage = mainPage.activeChatPage;
+            var previousId = mainPage.activeChatChannelId;
+            var previousGuildId = mainPage.activeChatGuildId;
+            var previousName = mainPage.activeChatChannelName;
+            page.threadsAvailable = guildId !== "" && isThread !== true;
             chatController.openChannel(channelId, guildId, channelName);
             page.channelName = channelName;
-            // Do not assign page.title here: ChatCard.qml's titleBar binds
-            // title: chatPage.channelName via the "title" alias, and assigning to a bound
-            // property permanently breaks the binding, freezing the title bar.
-            // page.channelName above is enough.
+            // The header label binds to channelName, so page.channelName above is enough.
             page.compactMessageEnabled = settingsController.compactMessageEnabled;
             // Lets main.qml find this page later if channelName arrived empty (Hub invoke).
             mainPage.activeChatPage = page;
             mainPage.activeChatChannelId = channelId;
             mainPage.activeChatChannelName = channelName;
+            mainPage.activeChatGuildId = guildId;
+            page.threadsRequested.connect(function () {
+                mainPage.openThreadList(channelId, guildId, page.channelName, false);
+            });
             settingsController.compactMessageEnabledChanged.connect(function (enabled) {
                 page.compactMessageEnabled = enabled;
             });
@@ -371,20 +380,34 @@ Page {
                 // "#channel" mentions live in the same guild as the message. Forum/Media
                 // channels have no messages: open their thread list like ServerList does.
                 if (isForum) {
-                    mainPage.openThreadList(mentionedChannelId, guildId, mentionedChannelName);
+                    mainPage.openThreadList(mentionedChannelId, guildId, mentionedChannelName, true);
                 } else {
                     mainPage.openChat(mentionedChannelId, guildId, mentionedChannelName);
                 }
             });
-            page.backRequested.connect(function () {
+            // Runs once whenever the chat page leaves the stack: by swipe (no back button any
+            // more) or via backRequested. ChatCard.handlePopped() is called from main.qml's
+            // onPopTransitionEnded.
+            page.closed.connect(function () {
                 // Tell the C++ side the user left the channel (ChatController::closeChannel()/
                 // AppStore::clearChannelSelection()), or later messages count as read live.
+                if (previousPage && !previousPage.closeHandled) {
+                    mainPage.activeChatPage = previousPage;
+                    mainPage.activeChatChannelId = previousId;
+                    mainPage.activeChatGuildId = previousGuildId;
+                    mainPage.activeChatChannelName = previousName;
+                    chatController.openChannel(previousId, previousGuildId, previousName);
+                    previousPage.scrollToBottom();
+                    return;
+                }
                 chatController.closeChannel();
                 if (mainPage.activeChatPage === page) {
                     mainPage.activeChatPage = null;
                     mainPage.activeChatChannelId = "";
                     mainPage.activeChatChannelName = "";
                 }
+            });
+            page.backRequested.connect(function () {
                 if (mainPage.navigationPane) {
                     mainPage.navigationPane.pop();
                 }
@@ -456,18 +479,16 @@ Page {
         }
     }
 
-    // Shared by openChat()'s "Threads" action and direct taps on forum/media channels
+    // Shared by the chat header's threads button and direct taps on forum/media channels
     // in ServerList (they have no messages; each post is a thread).
-    function openThreadList(channelId, guildId, channelName) {
+    function openThreadList(channelId, guildId, channelName, isForum) {
         var threadPage = threadListDefinition.createObject();
 
         if (threadPage) {
             threadPage.channelId = channelId;
             threadPage.guildId = guildId;
             threadPage.channelName = channelName;
-            // Sets the title again after push: an earlier assignment via the "title" alias
-            // overrode ThreadList.qml's own binding. Keep wording in sync with ThreadList.qml.
-            threadPage.title = qsTr("Forums #") + channelName;
+            threadPage.isForum = isForum;
             threadPage.backRequested.connect(function () {
                 threadPage.cleanup();
                 if (mainPage.navigationPane) {
@@ -481,7 +502,7 @@ Page {
                 }
                 // Opens a thread like a regular channel: ChatController only needs a valid
                 // channelId (AppStore::selectChannel() does no lookup), so openChat() is reused.
-                mainPage.openChat(threadId, guildId, threadName);
+                mainPage.openChat(threadId, guildId, threadName, true);
             });
             if (mainPage.navigationPane) {
                 mainPage.navigationPane.push(threadPage);
@@ -508,7 +529,7 @@ Page {
                 mainPage.openChat(channelId, guildId, channelName);
             });
             page.forumChannelSelected.connect(function (channelId, guildId, channelName) {
-                mainPage.openThreadList(channelId, guildId, channelName);
+                mainPage.openThreadList(channelId, guildId, channelName, true);
             });
             replaceContent(page);
             activeContentType = "server";

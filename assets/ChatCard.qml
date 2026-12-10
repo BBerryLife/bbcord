@@ -8,7 +8,6 @@ Page {
     id: chatPage
 
     property string channelName: "general"
-    property alias title: titleBar.title
 
     property string replyMessageId: ""
     property string replyAuthor: ""
@@ -23,34 +22,153 @@ Page {
     property bool olderScrollReady: false
     property bool compactMessageEnabled: false
     property bool hasComposedText: false
+    // Header bell state. UI only for now: nothing is sent to Discord yet.
+    property bool channelNotificationsOn: true
+    // False for DMs and for threads themselves: neither can hold threads.
+    property bool threadsAvailable: false
+    // Side of the square header buttons; follows the real title bar height.
+    property int headerButtonSize: ui.du(10.0)
+    // Icons are a little smaller than the header; threads smaller still.
+    property int headerIconSize: Math.round(headerButtonSize * 0.85)
+    property int threadsIconSize: Math.round(headerButtonSize * 0.7)
+    // True once the page has left the navigation stack (see handlePopped()).
+    property bool closeHandled: false
 
+    // Kept for programmatic close; the header has no back button, the page is closed by
+    // swiping it away (NavigationPane peek/pop).
     signal backRequested
+    // Emitted once when the page leaves the stack, by swipe or by backRequested -> pop().
+    signal closed
     signal memberListRequested
+    signal threadsRequested
     signal channelMentionRequested(string channelId, string channelName, bool isForum)
 
     // Threads is no longer an action-bar entry; ServerList.qml opens ThreadList.qml
     // directly for Forum/Media channels.
     actionBarVisibility: ChromeVisibility.Hidden
 
+    // Native TitleBar in free-form mode: the channel header lives in it. Left: "#" + channel
+    // name. Right: threads, notifications, pin, menu. Threads and the bell work (bell: icon only);
+    // pin and menu are placeholders for later features. A free-form title bar has
+    // no back button: swipe the page away to close it.
     titleBar: TitleBar {
         id: titleBar
-        title: chatPage.channelName
-        visibility: ChromeVisibility.Visible
+        kind: TitleBarKind.FreeForm
+        scrollBehavior: TitleBarScrollBehavior.Sticky
 
-        dismissAction: ActionItem {
-            imageSource: "asset:///images/icons/accent/caret-left.png"
+        kindProperties: FreeFormTitleBarKindProperties {
+            Container {
+                id: channelHeader
+                horizontalAlignment: HorizontalAlignment.Fill
+                // No own background: the theme's title bar colour shows, like other headers.
+                verticalAlignment: VerticalAlignment.Fill
+                leftPadding: ui.du(1.5)
+                rightPadding: ui.du(0.5)
 
-            onTriggered: {
-                chatPage.deactivatePage();
-                chatPage.backRequested();
-            }
-        }
+                layout: StackLayout {
+                    orientation: LayoutOrientation.LeftToRight
+                }
 
-        acceptAction: ActionItem {
-            imageSource: "asset:///images/icons/accent/users.png"
+                attachedObjects: [
+                    LayoutUpdateHandler {
+                        onLayoutFrameChanged: {
+                            if (layoutFrame.height > 0) {
+                                chatPage.headerButtonSize = layoutFrame.height;
+                            }
+                        }
+                    }
+                ]
 
-            onTriggered: {
-                chatPage.memberListRequested();
+                Container {
+                    layoutProperties: StackLayoutProperties {
+                        spaceQuota: 1.0
+                    }
+                    verticalAlignment: VerticalAlignment.Center
+
+                    layout: StackLayout {
+                        orientation: LayoutOrientation.LeftToRight
+                    }
+
+                    ImageView {
+                        verticalAlignment: VerticalAlignment.Center
+                        imageSource: "asset:///images/icons/hash.png"
+                        preferredWidth: ui.du(5.0)
+                        preferredHeight: ui.du(5.0)
+                        minWidth: ui.du(5.0)
+                        minHeight: ui.du(5.0)
+                        rightMargin: ui.du(0.5)
+                    }
+
+                    Label {
+                        layoutProperties: StackLayoutProperties {
+                            spaceQuota: 1.0
+                        }
+                        verticalAlignment: VerticalAlignment.Center
+                        text: chatPage.channelName
+                        multiline: false
+                        textStyle.fontSize: FontSize.Medium
+                        textStyle.fontWeight: FontWeight.Bold
+                        textStyle.color: Color.create("#F2F3F5")
+                    }
+                }
+
+                ImageButton {
+                    id: threadsButton
+                    visible: chatPage.threadsAvailable
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: chatPage.threadsIconSize
+                    preferredHeight: chatPage.threadsIconSize
+                    defaultImageSource: "asset:///images/icons/ic_channel_thread.png"
+                    pressedImageSource: "asset:///images/icons/ic_channel_thread.png"
+                    disabledImageSource: "asset:///images/icons/ic_channel_thread.png"
+
+                    onClicked: {
+                        chatPage.threadsRequested();
+                    }
+                }
+
+                ImageButton {
+                    id: notificationsButton
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: chatPage.headerIconSize
+                    preferredHeight: chatPage.headerIconSize
+                    defaultImageSource: chatPage.channelNotificationsOn ? "asset:///images/icons/ic_notifications_on.png" : "asset:///images/icons/ic_notifications_off.png"
+                    pressedImageSource: chatPage.channelNotificationsOn ? "asset:///images/icons/ic_notifications_on.png" : "asset:///images/icons/ic_notifications_off.png"
+                    disabledImageSource: chatPage.channelNotificationsOn ? "asset:///images/icons/ic_notifications_on.png" : "asset:///images/icons/ic_notifications_off.png"
+
+                    onClicked: {
+                        // TODO: real per-channel mute (later); for now it only flips the icon.
+                        chatPage.channelNotificationsOn = ! chatPage.channelNotificationsOn;
+                    }
+                }
+
+                ImageButton {
+                    id: pinButton
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: chatPage.headerIconSize
+                    preferredHeight: chatPage.headerIconSize
+                    defaultImageSource: "asset:///images/icons/ic_pin.png"
+                    pressedImageSource: "asset:///images/icons/ic_pin.png"
+                    disabledImageSource: "asset:///images/icons/ic_pin.png"
+
+                    onClicked: {
+                        // TODO: pinned messages (later).
+                    }
+                }
+
+                ImageButton {
+                    id: menuButton
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: chatPage.headerIconSize
+                    preferredHeight: chatPage.headerIconSize
+                    defaultImageSource: "asset:///images/icons/ic_menu.png"
+                    pressedImageSource: "asset:///images/icons/ic_menu.png"
+                    disabledImageSource: "asset:///images/icons/ic_menu.png"
+
+                    onClicked: {
+                        // TODO: channel menu (later). memberListRequested() is still available for it.
+                    }
+                }
             }
         }
     }
@@ -615,6 +733,22 @@ Page {
                     }
                 }
 
+                // Emoticon button, left of Send. Placeholder: the emoji picker comes later.
+                ImageButton {
+                    id: emoticonButton
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: ui.du(8.0)
+                    preferredHeight: ui.du(8.0)
+
+                    defaultImageSource: "asset:///images/icons/ic_emoticon_enabled_white.png"
+                    pressedImageSource: "asset:///images/icons/ic_emoticon_enabled_white.png"
+                    disabledImageSource: "asset:///images/icons/ic_emoticon_enabled_white.png"
+
+                    onClicked: {
+                        // TODO: emoji picker (later).
+                    }
+                }
+
                 ImageButton {
                     id: sendButton
                     verticalAlignment: VerticalAlignment.Center
@@ -817,10 +951,23 @@ Page {
         // Reset on channel change: ids are per-channel, so an old id could match a
         // different message in the new channel.
         highlightedMessageId = "";
+        channelNotificationsOn = true;
     }
 
     function deactivatePage() {
         active = false;
+    }
+
+    // Called by main.qml's onPopTransitionEnded for every popped page. A swipe-close pops the
+    // page without any QML handler of ours running, so the channel cleanup that the old back
+    // button did (via backRequested) now hangs off closed(), emitted here exactly once.
+    function handlePopped() {
+        if (closeHandled) {
+            return;
+        }
+        closeHandled = true;
+        deactivatePage();
+        closed();
     }
 
     function openImagePreview(url, imageWidth, imageHeight) {

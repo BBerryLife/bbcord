@@ -215,6 +215,10 @@ NavigationPane {
     }
 
     onPopTransitionEnded: {
+        // ChatCard has no back button; swiping it away lands here. Run its cleanup first.
+        if (page && typeof page.handlePopped === "function") {
+            page.handlePopped()
+        }
         if (page != currentMainPage) {
             page.destroy()
         }

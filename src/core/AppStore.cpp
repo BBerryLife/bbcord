@@ -3,7 +3,7 @@
 #include <QStringList>
 
 namespace {
-const char *kDefaultUserAvatar = "asset:///images/default-avt.png";
+const char *kDefaultUserAvatar = "asset:///images/default_avt.png";
 }
 
 AppStore::AppStore(QObject *parent)

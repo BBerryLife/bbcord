@@ -1,5 +1,7 @@
 /arm
 /x86
+/headless/arm
+/headless/x86
 /.vs
 third_party/prebuilt/
 third_party/openssl/build*/

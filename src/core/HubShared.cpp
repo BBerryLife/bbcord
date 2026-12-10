@@ -34,7 +34,7 @@ QString publicAssetPath()
     }
     // Must match the dest of the public asset in bar-descriptor.xml; the name must not
     // start with "assets" (NDK 10.3.1 rejects it).
-    return QString("/apps/%1/public/hub-icons/").arg(appId);
+    return QString("/apps/%1/public/hub_icons/").arg(appId);
 }
 
 static QSettings *openSettings()

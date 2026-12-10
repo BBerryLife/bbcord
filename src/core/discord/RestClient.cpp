@@ -907,7 +907,7 @@ void DiscordRestClient::handleEvent(struct mg_connection *connection, int event,
     if (m_requestType == ThreadSearchRequest) {
       qDebug() << "[discord-rest] thread search status" << status << "offset"
                << m_threadOffset << "sort" << m_threadSortBy;
-      if (status == 202 && m_rateLimitRetriesLeft > 0) {
+      if ((status == 202 || status == 429) && m_rateLimitRetriesLeft > 0) {
         // 202 = Discord is still building this channel's search index. Retry shortly
         // (honouring "retry_after" when present, capped) instead of showing an empty list.
         double retryAfterSec = 0.0;
@@ -920,11 +920,16 @@ void DiscordRestClient::handleEvent(struct mg_connection *connection, int event,
         int waitMs = retryAfterSec > 0.0
                          ? static_cast<int>(retryAfterSec * 1000.0) + 100
                          : 1000;
-        if (waitMs > 5000) {
-          waitMs = 5000;
+        // Below ThreadList.qml's 12s watchdog; a 429 must not be retried too early.
+        if (waitMs > 8000) {
+          if (status == 429) {
+            failDataRequest(dataErrorMessage("thread search", status));
+            break;
+          }
+          waitMs = 8000;
         }
         --m_rateLimitRetriesLeft;
-        qDebug() << "[discord-rest] thread search index warming, retrying in"
+        qDebug() << "[discord-rest] thread search not ready / rate limited, retrying in"
                  << waitMs << "ms";
         requeueCurrentRequestForRetry();
         finishRequest(keepConnectionAlive);

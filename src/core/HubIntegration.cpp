@@ -23,7 +23,7 @@
 static const char *HUB_ICON_FILE = "HubAccountIcon.png";
 // Per-item icons for read/unread state; must also be public or Hub shows a blank icon.
 static const char *HUB_ICON_UNREAD_FILE = HubShared::ICON_UNREAD;
-// Item context-menu icons (hub-icons/ is public, same rule as above): "Mark Read" shows
+// Item context-menu icons (hub_icons/ is public, same rule as above): "Mark Read" shows
 // the opened-envelope icon, "Mark Unread" the closed one, "Reply" the reply arrow.
 static const char *HUB_ICON_MARK_OPENED_FILE   = "ic_mark_opened.png";
 static const char *HUB_ICON_MARK_UNOPENED_FILE = "ic_mark_unopened.png";
@@ -137,7 +137,7 @@ QString HubIntegration::publicAssetPath()
 {
     // Must match the dest in bar-descriptor.xml exactly and must not start
     // with "assets" (NDK 10.3.1 rejects such a name).
-    return QString("/apps/%1/public/hub-icons/").arg(appIdFromHomePath());
+    return QString("/apps/%1/public/hub_icons/").arg(appIdFromHomePath());
 }
 
 // A reinstall can change the app id, leaving Hub with a stale assetPath.

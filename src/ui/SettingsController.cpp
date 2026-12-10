@@ -141,7 +141,7 @@ bool SettingsController::resetDiscordBackend() {
 }
 
 // Exports the headless service's log next to the app log, so one export covers both. The
-// service writes <home>/bbcord_service.log (see BBCordHeadless/src/main.cpp). If it is not
+// service writes <home>/bbcord_service.log (see headless/src/main.cpp). If it is not
 // there the service never ran, which is itself the answer, so a note is written instead.
 static void exportServiceLog(const QString &destDirPath, const QString &stamp) {
   QString src = QDir::homePath() + "/bbcord_service.log";
@@ -155,7 +155,7 @@ static void exportServiceLog(const QString &destDirPath, const QString &stamp) {
   }
   QFile note(dest);
   if (note.open(QIODevice::WriteOnly | QIODevice::Text)) {
-    note.write(QString("No service log at %1 - the BBCordHeadless service has "
+    note.write(QString("No service log at %1 - the headless service has "
                        "not run (or could not write its log).\n")
                    .arg(src)
                    .toUtf8());

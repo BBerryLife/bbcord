@@ -86,6 +86,8 @@ private:
 
   // Builds the normal full UI from main.qml (every startup except a Hub card).
   void initFullUI();
+  // Minimised-app tile (MultiCover: large + small frame on Passport).
+  void initActiveFrame();
   // Builds a tiny placeholder scene from HubPreviewCard.qml. Hub resolves a short
   // tap through a card.* target, so the card parses the same sourceId payload as
   // onInvoked(), selects the channel, calls cardDone() and lets Hub bring the full UI forward.

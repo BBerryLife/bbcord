@@ -5,9 +5,9 @@ I18N_DIR	  := $(PROJECT_DIR)/translations
 include mk/cs-base.mk
 
 # Build the headless service together with the UI app. bar-descriptor.xml packages
-# ../BBCordHeadless/<arm|x86>/BBCordHeadless, so it must be up to date before packaging.
+# headless/<arm|x86>/BBCordHeadless, so it must be up to date before packaging.
 # Hooked onto every build target that cs-base.mk defines; the sub-make inherits the -I flag.
-HEADLESS_DIR := $(PROJECT_DIR)../BBCordHeadless
+HEADLESS_DIR := $(PROJECT_DIR)headless
 define BUILD_HEADLESS_RULE
 .PHONY: headless-$(1)
 headless-$(1):
