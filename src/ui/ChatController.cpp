@@ -8,6 +8,7 @@
 #include "../utils/EmojiUtils.hpp"
 #include "../utils/MarkdownParser.hpp"
 
+#include <QSettings>
 #include <QDebug>
 #include <bb/system/Clipboard>
 #include <bb/system/InvokeManager>
@@ -103,6 +104,10 @@ ChatController::ChatController(DiscordClient *client, AppStore *store,
     : QObject(parent), m_client(client), m_store(store),
       m_chatDataModel(new bb::cascades::ArrayDataModel(this)),
       m_pendingAttachmentsModel(new bb::cascades::ArrayDataModel(this)),
+      m_pinnedDataModel(new bb::cascades::ArrayDataModel(this)),
+      m_pinsLoading(false), m_pinsHasMore(false), m_viewingHistory(false),
+      m_historyLoading(false), m_historyHasOlder(false),
+      m_historyHasNewer(false),
       m_imageThread(0), m_imageWorker(0), m_pendingAttachmentIsImage(false),
       m_lastTypingSentMs(0), m_ackTimer(0), m_typingTimer(0) {
   if (m_client) {
@@ -116,6 +121,23 @@ ChatController::ChatController(DiscordClient *client, AppStore *store,
                                     QStringList)),
         m_client,
         SLOT(sendChatMessage(QString, QString, QString, QString, QStringList)));
+    connect(this, SIGNAL(pinsRequested(QString, QString)), m_client,
+            SLOT(loadChatPins(QString, QString)));
+    connect(m_client,
+            SIGNAL(channelPinsLoaded(QString, QString, QVariantList, bool,
+                                     QString)),
+            this,
+            SLOT(onChannelPinsLoaded(QString, QString, QVariantList, bool,
+                                     QString)));
+    connect(m_client, SIGNAL(channelPinsFailed(QString, QString)), this,
+            SLOT(onChannelPinsFailed(QString, QString)));
+    connect(this, SIGNAL(historyRequested(QString, QString)), m_client,
+            SLOT(loadChannelHistory(QString, QString)));
+    connect(m_client,
+            SIGNAL(channelHistoryLoaded(QString, QString, QVariantList)), this,
+            SLOT(onChannelHistoryLoaded(QString, QString, QVariantList)));
+    connect(m_client, SIGNAL(channelHistoryFailed(QString, QString)), this,
+            SLOT(onChannelHistoryFailed(QString, QString)));
     connect(this, SIGNAL(typingRequested(QString)), m_client,
             SLOT(sendChatTyping(QString)));
     connect(this, SIGNAL(ackRequested(QString, QString)), m_client,
@@ -228,6 +250,8 @@ void ChatController::openChannel(const QString &channelId,
 
   if (changed) {
     clearTypers();
+    clearPins();
+    resetHistory();
     rebuildChatDataModel();
     emit currentChannelChanged();
   }
@@ -245,6 +269,8 @@ void ChatController::closeChannel() {
   m_currentGuildId.clear();
   m_currentChannelName.clear();
   clearTypers();
+  clearPins();
+  resetHistory();
   m_chatDataModel->clear();
   // Also tell AppStore the channel was left: its selectedChannelId() drives the
   // "is the user looking at this channel" checks (badge recompute, GatewayHandler),
@@ -256,7 +282,264 @@ void ChatController::closeChannel() {
   emit currentChannelChanged();
 }
 
+bb::cascades::DataModel *ChatController::pinnedDataModel() const {
+  return m_pinnedDataModel;
+}
+
+void ChatController::clearPins() {
+  m_pinnedDataModel->clear();
+  m_pinsLoading = false;
+  m_pinsHasMore = false;
+  m_pinsStatus.clear();
+  m_pinsRequestedBefore.clear();
+  m_pinsCursor.clear();
+  emit pinsStateChanged();
+}
+
+void ChatController::requestPins() {
+  if (m_currentChannelId.isEmpty() || m_pinsLoading) {
+    return;
+  }
+  clearPins();
+  sendPinsRequest(QString());
+}
+
+void ChatController::requestMorePins() {
+  if (m_pinsLoading || !m_pinsHasMore || m_pinsCursor.isEmpty()) {
+    return;
+  }
+  sendPinsRequest(m_pinsCursor);
+}
+
+void ChatController::sendPinsRequest(const QString &beforePinnedAt) {
+  m_pinsLoading = true;
+  m_pinsStatus.clear();
+  m_pinsRequestedBefore = beforePinnedAt;
+  emit pinsStateChanged();
+  emit pinsRequested(m_currentChannelId, beforePinnedAt);
+}
+
+void ChatController::onChannelPinsLoaded(const QString &channelId,
+                                         const QString &beforePinnedAt,
+                                         const QVariantList &messages,
+                                         bool hasMore,
+                                         const QString &oldestPinnedAt) {
+  // A late answer for a channel that was left, or for a page no longer wanted.
+  if (!m_pinsLoading || channelId != m_currentChannelId ||
+      beforePinnedAt != m_pinsRequestedBefore) {
+    return;
+  }
+
+  for (int i = 0; i < messages.size(); ++i) {
+    m_pinnedDataModel->append(
+        prepareMessageForModel(messages.at(i).toMap()));
+  }
+  m_pinsLoading = false;
+  m_pinsHasMore = hasMore;
+  m_pinsCursor = oldestPinnedAt;
+  m_pinsStatus = m_pinnedDataModel->size() == 0
+                     ? tr("This channel has no pinned messages.")
+                     : QString();
+  emit pinsStateChanged();
+}
+
+void ChatController::onChannelPinsFailed(const QString &channelId,
+                                         const QString &message) {
+  if (!m_pinsLoading || channelId != m_currentChannelId) {
+    return;
+  }
+  m_pinsLoading = false;
+  m_pinsStatus = message;
+  emit pinsStateChanged();
+}
+
+QStringList ChatController::searchLoadedMessages(const QString &text) const {
+  QStringList ids;
+  QString needle = text.trimmed();
+  if (needle.isEmpty()) {
+    return ids;
+  }
+
+  for (int i = m_chatDataModel->size() - 1; i >= 0; --i) {
+    QVariantMap message = m_chatDataModel->value(i).toMap();
+    bool found = message.value("message").toString().contains(
+        needle, Qt::CaseInsensitive);
+    QVariantList attachments = message.value("attachments").toList();
+    for (int j = 0; !found && j < attachments.size(); ++j) {
+      found = attachments.at(j).toMap().value("name").toString().contains(
+          needle, Qt::CaseInsensitive);
+    }
+    if (found) {
+      ids.append(message.value("id").toString());
+    }
+  }
+  return ids;
+}
+
+void ChatController::resetHistory() {
+  bool wasViewing = m_viewingHistory;
+  m_history.clear();
+  m_viewingHistory = false;
+  m_historyLoading = false;
+  m_historyHasOlder = false;
+  m_historyHasNewer = false;
+  m_jumpTargetId.clear();
+  if (wasViewing) {
+    emit historyChanged();
+  }
+}
+
+void ChatController::sendHistoryRequest(const QString &cursor) {
+  m_historyLoading = true;
+  emit historyChanged();
+  emit historyRequested(m_currentChannelId, cursor);
+}
+
+void ChatController::jumpToMessage(const QString &messageId) {
+  if (m_currentChannelId.isEmpty() || messageId.isEmpty()) {
+    return;
+  }
+  if (indexForMessage(messageId) >= 0) {
+    emit messageJumpReady(messageId);
+    return;
+  }
+  if (m_historyLoading) {
+    return;
+  }
+  m_jumpTargetId = messageId;
+  sendHistoryRequest("around:" + messageId);
+}
+
+void ChatController::returnToLatest() {
+  if (!m_viewingHistory) {
+    return;
+  }
+  resetHistory();
+  rebuildChatDataModel();
+  emit historyChanged();
+  scheduleAck();
+}
+
+void ChatController::requestNewerMessages() {
+  if (!m_viewingHistory || m_historyLoading || !m_historyHasNewer) {
+    return;
+  }
+  QString newest = m_history.newestMessageId(m_currentChannelId);
+  if (!newest.isEmpty()) {
+    sendHistoryRequest("after:" + newest);
+  }
+}
+
+void ChatController::onChannelHistoryLoaded(const QString &channelId,
+                                            const QString &cursor,
+                                            const QVariantList &messages) {
+  if (!m_historyLoading || channelId != m_currentChannelId) {
+    return;
+  }
+  m_historyLoading = false;
+
+  QList<DiscordMessage> parsed;
+  for (int i = 0; i < messages.size(); ++i) {
+    DiscordMessage message =
+        DiscordMessage::fromVariantMap(messages.at(i).toMap());
+    if (!message.id.isEmpty()) {
+      message.guildId = m_currentGuildId;
+      parsed.append(message);
+    }
+  }
+  QString mode = cursor.section(':', 0, 0);
+
+  if (mode == "around") {
+    m_history.clear();
+    m_history.setInitialMessages(channelId, m_currentGuildId, parsed, true);
+    m_viewingHistory = true;
+    m_historyHasOlder = true;
+    m_historyHasNewer = true;
+    emit historyChanged();
+    syncChatDataModel(currentMessages());
+    if (indexForMessage(m_jumpTargetId) >= 0) {
+      emit messageJumpReady(m_jumpTargetId);
+    }
+  } else if (mode == "before" && m_viewingHistory) {
+    QVariantList added = m_history.prependOlderMessages(channelId, parsed,
+                                                        parsed.size() >= 50);
+    m_historyHasOlder = parsed.size() >= 50;
+    QVariantList current = currentMessages();
+    for (int i = 0; i < added.size(); ++i) {
+      m_chatDataModel->insert(i, prepareMessageForModel(added.at(i).toMap()));
+    }
+    // The window is capped: drop the newest rows the cache trimmed.
+    while (m_chatDataModel->size() > current.size()) {
+      m_chatDataModel->removeAt(m_chatDataModel->size() - 1);
+      m_historyHasNewer = true;
+    }
+    if (added.size() < current.size()) {
+      // Grouping of the old first row may have changed.
+      m_chatDataModel->replace(
+          added.size(),
+          prepareMessageForModel(current.at(added.size()).toMap()));
+    }
+  } else if (mode == "after" && m_viewingHistory) {
+    if (parsed.size() < 50) {
+      // Caught up with the present.
+      returnToLatest();
+      return;
+    }
+    m_history.addOrReplaceMessages(parsed);
+    QVariantList current = currentMessages();
+    for (int i = 0; i < current.size(); ++i) {
+      QVariantMap message = current.at(i).toMap();
+      if (chatDataModelIndexForMessage(message.value("id").toString()) < 0) {
+        m_chatDataModel->append(prepareMessageForModel(message));
+      }
+    }
+    while (m_chatDataModel->size() > current.size()) {
+      m_chatDataModel->removeAt(0);
+      m_historyHasOlder = true;
+    }
+  }
+  emit historyChanged();
+}
+
+void ChatController::onChannelHistoryFailed(const QString &channelId,
+                                            const QString &message) {
+  Q_UNUSED(message);
+  if (channelId == m_currentChannelId) {
+    m_historyLoading = false;
+    emit historyChanged();
+  }
+}
+
+bool ChatController::channelNotificationsEnabled(
+    const QString &channelId) const {
+  QSettings settings;
+  return !settings.value("notify/off/" + channelId, false).toBool();
+}
+
+void ChatController::setChannelNotificationsEnabled(const QString &channelId,
+                                                    bool enabled) {
+  if (channelId.isEmpty()) {
+    return;
+  }
+  QSettings settings;
+  if (enabled) {
+    settings.remove("notify/off/" + channelId);
+  } else {
+    settings.setValue("notify/off/" + channelId, true);
+  }
+  settings.sync();
+}
+
+void ChatController::markThreadChannel(const QString &channelId) {
+  if (m_client) {
+    m_client->markThreadChannel(channelId);
+  }
+}
+
 QVariantList ChatController::currentMessages() const {
+  if (m_viewingHistory) {
+    return m_history.messagesForChannel(safeCurrentChannelId());
+  }
   return m_store ? m_store->messagesForChannel(safeCurrentChannelId())
                  : QVariantList();
 }
@@ -285,10 +568,16 @@ bool ChatController::isLoadingInitial() const {
 }
 
 bool ChatController::isLoadingBefore() const {
+  if (m_viewingHistory) {
+    return m_historyLoading;
+  }
   return m_store && m_store->isChatLoadingBefore(safeCurrentChannelId());
 }
 
 bool ChatController::hasMoreBefore() const {
+  if (m_viewingHistory) {
+    return m_historyHasOlder;
+  }
   return m_store && m_store->hasMoreChatBefore(safeCurrentChannelId());
 }
 
@@ -324,6 +613,14 @@ void ChatController::requestInitialMessages() {
 void ChatController::requestOlderMessages() {
   QString channelId = safeCurrentChannelId();
   if (channelId.isEmpty() || !m_store) {
+    return;
+  }
+
+  if (m_viewingHistory) {
+    QString oldest = m_history.oldestMessageId(channelId);
+    if (!m_historyLoading && m_historyHasOlder && !oldest.isEmpty()) {
+      sendHistoryRequest("before:" + oldest);
+    }
     return;
   }
 
@@ -411,6 +708,8 @@ QString ChatController::sendMessage(const QString &content,
       !m_store) {
     return QString();
   }
+
+  returnToLatest();
 
   QString pendingId = buildPendingMessageId();
   DiscordMessage message;
@@ -605,7 +904,7 @@ void ChatController::scheduleAck() {
 }
 
 void ChatController::ackCurrentChannel() {
-  if (!m_store || !HubIntegration::isUiForeground()) {
+  if (!m_store || m_viewingHistory || !HubIntegration::isUiForeground()) {
     return;
   }
   QString channelId = safeCurrentChannelId();
@@ -663,6 +962,12 @@ void ChatController::deleteMessage(const QString &messageId) {
   }
 
   m_store->deleteChatMessage(channelId, safeMessageId);
+  if (m_viewingHistory) {
+    int index = chatDataModelIndexForMessage(safeMessageId);
+    if (m_history.deleteMessage(channelId, safeMessageId) && index >= 0) {
+      m_chatDataModel->removeAt(index);
+    }
+  }
   emit deleteMessageRequested(channelId, safeMessageId);
 }
 
@@ -786,6 +1091,7 @@ void ChatController::cancelCachedImage(const QString &url) {
 void ChatController::clearMediaCacheState() {
   m_cachedAttachmentImages.clear();
   m_loadingAttachmentImages.clear();
+  clearPins();
   rebuildChatDataModel();
 }
 
@@ -797,6 +1103,9 @@ void ChatController::onCurrentChannelMessagesChanged() {
 
 void ChatController::onChatMessagesReset(const QString &channelId,
                                          const QVariantList &messages) {
+  if (m_viewingHistory) {
+    return;
+  }
   if (channelId != safeCurrentChannelId()) {
     return;
   }
@@ -807,6 +1116,9 @@ void ChatController::onChatMessagesReset(const QString &channelId,
 
 void ChatController::onChatMessagesPrepended(const QString &channelId,
                                              const QVariantList &messages) {
+  if (m_viewingHistory) {
+    return;
+  }
   if (channelId != safeCurrentChannelId() || messages.isEmpty()) {
     return;
   }
@@ -842,6 +1154,9 @@ void ChatController::onChatMessagesPrepended(const QString &channelId,
 
 void ChatController::onChatMessagesBatched(const QString &channelId,
                                            const QVariantList &messages) {
+  if (m_viewingHistory) {
+    return;
+  }
   if (channelId != safeCurrentChannelId()) {
     return;
   }
@@ -920,6 +1235,9 @@ void ChatController::onChatMessagesBatched(const QString &channelId,
 
 void ChatController::onChatMessageAdded(const QString &channelId,
                                         const QVariantMap &message) {
+  if (m_viewingHistory) {
+    return;
+  }
   if (channelId != safeCurrentChannelId()) {
     return;
   }
@@ -940,6 +1258,9 @@ void ChatController::onChatMessageAdded(const QString &channelId,
 
 void ChatController::onChatMessageUpdated(const QString &channelId,
                                           const QVariantMap &message) {
+  if (m_viewingHistory) {
+    return;
+  }
   if (channelId != safeCurrentChannelId()) {
     return;
   }
@@ -949,6 +1270,9 @@ void ChatController::onChatMessageUpdated(const QString &channelId,
 
 void ChatController::onChatMessageDeleted(const QString &channelId,
                                           const QString &messageId) {
+  if (m_viewingHistory) {
+    return;
+  }
   if (channelId != safeCurrentChannelId()) {
     return;
   }
@@ -972,6 +1296,13 @@ void ChatController::onChatAvatarChanged(const QString &userId,
     if (message.value("authorId").toString() == userId) {
       message["avatarSource"] = avatarSource;
       m_chatDataModel->replace(i, message);
+    }
+  }
+  for (int i = 0; i < m_pinnedDataModel->size(); ++i) {
+    QVariantMap message = m_pinnedDataModel->value(i).toMap();
+    if (message.value("authorId").toString() == userId) {
+      message["avatarSource"] = avatarSource;
+      m_pinnedDataModel->replace(i, message);
     }
   }
 }
@@ -1051,14 +1382,16 @@ void ChatController::onAttachmentImageCached(const QString &url,
   m_loadingAttachmentImages.remove(url);
   QString source = filePreviewSource(path);
   m_cachedAttachmentImages.insert(url, source);
-  updateAttachmentImageInModel(url, source, false, false);
+  updateAttachmentImageInModel(m_chatDataModel, url, source, false, false);
+  updateAttachmentImageInModel(m_pinnedDataModel, url, source, false, false);
   emit attachmentImageCached(url, source);
 }
 
 void ChatController::onAttachmentImageFailed(const QString &url) {
   qDebug() << "[image-cache] FAILED" << url;
   m_loadingAttachmentImages.remove(url);
-  updateAttachmentImageInModel(url, QString(), false, true);
+  updateAttachmentImageInModel(m_chatDataModel, url, QString(), false, true);
+  updateAttachmentImageInModel(m_pinnedDataModel, url, QString(), false, true);
   emit attachmentImageFailed(url);
 }
 
@@ -1607,15 +1940,16 @@ void ChatController::refreshModelGroupingAround(int index) {
   }
 }
 
-void ChatController::updateAttachmentImageInModel(const QString &url,
+void ChatController::updateAttachmentImageInModel(
+    bb::cascades::ArrayDataModel *model, const QString &url,
                                                   const QString &image,
                                                   bool loading, bool failed) {
   if (url.isEmpty()) {
     return;
   }
 
-  for (int i = 0; i < m_chatDataModel->size(); ++i) {
-    QVariantMap message = m_chatDataModel->value(i).toMap();
+  for (int i = 0; i < model->size(); ++i) {
+    QVariantMap message = model->value(i).toMap();
     bool topLevelChanged = message.value("attachmentUrl").toString() == url;
     if (topLevelChanged) {
       message["image"] = image;
@@ -1671,7 +2005,7 @@ void ChatController::updateAttachmentImageInModel(const QString &url,
 
     if (changed || topLevelChanged) {
       message["attachments"] = attachments;
-      m_chatDataModel->replace(i, message);
+      model->replace(i, message);
     }
   }
 }

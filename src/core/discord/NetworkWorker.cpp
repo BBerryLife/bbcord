@@ -51,6 +51,12 @@ DiscordNetworkWorker::DiscordNetworkWorker(QObject *parent)
           SIGNAL(channelMessagesLoaded(QString, QString, QVariantList)), this,
           SIGNAL(channelMessagesLoaded(QString, QString, QVariantList)));
   connect(&m_chatReadClient,
+          SIGNAL(channelPinsLoaded(QString, QString, QVariantList, bool)), this,
+          SIGNAL(channelPinsLoaded(QString, QString, QVariantList, bool)));
+  connect(&m_chatReadClient,
+          SIGNAL(channelHistoryLoaded(QString, QString, QVariantList)), this,
+          SIGNAL(channelHistoryLoaded(QString, QString, QVariantList)));
+  connect(&m_chatReadClient,
           SIGNAL(chatRequestFailed(QString, QString, QString, QString)), this,
           SIGNAL(chatRequestFailed(QString, QString, QString, QString)));
 
@@ -248,6 +254,32 @@ void DiscordNetworkWorker::fetchChannelMessages(
   m_chatReadClient.removeQueuedChannelMessageRequestsExcept(channelId);
   m_chatReadClient.fetchChannelMessages(token, channelId, limit,
                                         beforeMessageId);
+}
+
+void DiscordNetworkWorker::fetchChannelPins(const QString &token,
+                                            const QString &channelId,
+                                            const QString &beforePinnedAt) {
+  if (!isInObjectThread(this)) {
+    QMetaObject::invokeMethod(this, "fetchChannelPins", Qt::QueuedConnection,
+                              Q_ARG(QString, token), Q_ARG(QString, channelId),
+                              Q_ARG(QString, beforePinnedAt));
+    return;
+  }
+
+  m_chatReadClient.fetchChannelPins(token, channelId, beforePinnedAt);
+}
+
+void DiscordNetworkWorker::fetchChannelHistory(const QString &token,
+                                               const QString &channelId,
+                                               const QString &cursor) {
+  if (!isInObjectThread(this)) {
+    QMetaObject::invokeMethod(this, "fetchChannelHistory", Qt::QueuedConnection,
+                              Q_ARG(QString, token), Q_ARG(QString, channelId),
+                              Q_ARG(QString, cursor));
+    return;
+  }
+
+  m_chatReadClient.fetchChannelHistory(token, channelId, cursor);
 }
 
 void DiscordNetworkWorker::sendChannelMessage(

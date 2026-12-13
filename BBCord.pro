@@ -11,6 +11,9 @@ LIBS += -lbbsystem
 LIBS += -lbbplatform
 # -lbbdevice: bb::device::DisplayInfo, used to pick the active frame image.
 LIBS += -lbbdevice
+# QImage for the cached folder previews (MainPageController.cpp). Linked directly:
+# "QT += gui" had no effect on this cascades10 build.
+LIBS += -lQtGui
 LIBS += -lsocket
 LIBS += -lm
 LIBS += -lz

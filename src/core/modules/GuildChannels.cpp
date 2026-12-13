@@ -225,14 +225,15 @@ bool DiscordClient::applyHubItemAction(const QString &action,
     if (m_store && m_store->selectedChannelId() != safeChannelId) {
       // Recorded independently so it also applies once its guild is opened (see
       // AppStore::markChannelUnread()).
-      m_store->markChannelUnread(safeChannelId);
+      m_store->markChannelBadge(
+          safeChannelId, m_chatGuildByChannelId.value(safeChannelId), 0);
       bool changed = updateGuildChannelUnread(safeChannelId, true);
       if (changed) {
         m_store->setGuildChannels(m_visibleGuildChannels);
       }
       QString ownerGuildId = m_chatGuildByChannelId.value(safeChannelId).trimmed();
       if (!ownerGuildId.isEmpty()) {
-        updateGuildUnread(ownerGuildId, true);
+        applyGuildBadges();
       }
     }
     return true;
@@ -244,47 +245,16 @@ bool DiscordClient::applyHubItemAction(const QString &action,
 
 void DiscordClient::clearChannelUnreadStateAndRecomputeGuildBadge(
     const QString &channelId, bool forceGuildBadgeRecompute) {
-  bool channelStatusChanged = updateGuildChannelUnread(channelId, false);
-  channelStatusChanged =
-      updateGuildChannelMentionCount(channelId, 0) || channelStatusChanged;
-  qDebug() << "[discord-chat] clear channel unread" << channelId
-           << "channelStatusChanged=" << channelStatusChanged;
-  if (channelStatusChanged && m_store) {
+  Q_UNUSED(forceGuildBadgeRecompute);
+  if (m_store) {
+    m_store->clearChannelUnread(channelId);
+  }
+  bool changed = updateGuildChannelUnread(channelId, false);
+  changed = updateGuildChannelMentionCount(channelId, 0) || changed;
+  if (changed && m_store) {
     m_store->setGuildChannels(m_visibleGuildChannels);
   }
-
-  // Re-derive the guild's white bar (any channel unread/mentioned) and red badge
-  // (sum of mentions) from its channels whenever one is caught up, whether by
-  // opening it or by a live mention in the open channel.
-  // forceGuildBadgeRecompute bypasses the "channel changed" check: on the Hub
-  // cold-start path the REST channel list already shows the channel as read, so no
-  // delta is reported although the guild-level badge is still stale.
-  if (channelStatusChanged || forceGuildBadgeRecompute) {
-    QString ownerGuildId = m_chatGuildByChannelId.value(channelId).trimmed();
-    if (ownerGuildId.isEmpty()) {
-      ownerGuildId = m_selectedGuildId.trimmed();
-    }
-    qDebug() << "[discord-chat] recompute guild badges for" << ownerGuildId
-             << "from" << m_allGuildChannels.size() << "channels"
-             << "(forced=" << forceGuildBadgeRecompute << ")";
-    if (!ownerGuildId.isEmpty()) {
-      bool anyChannelStillUnread = false;
-      int totalMentionCount = 0;
-      for (int i = 0; i < m_allGuildChannels.size(); ++i) {
-        QVariantMap channel = m_allGuildChannels.at(i).toMap();
-        int channelMentionCount = channel.value("mentionCount").toInt();
-        totalMentionCount += channelMentionCount;
-        if (channel.value("unread").toBool() || channelMentionCount > 0) {
-          anyChannelStillUnread = true;
-        }
-      }
-      qDebug() << "[discord-chat] result anyChannelStillUnread="
-               << anyChannelStillUnread
-               << "totalMentionCount=" << totalMentionCount;
-      updateGuildUnread(ownerGuildId, anyChannelStillUnread);
-      updateGuildMentionCount(ownerGuildId, totalMentionCount);
-    }
-  }
+  applyGuildBadges();
 }
 
 void DiscordClient::onGuildChannelsLoaded(const QString &guildId,
@@ -364,6 +334,10 @@ void DiscordClient::recomputeAccessibleGuildChannels(const QString &guildId) {
     // markChannelUnread()); apply that state now that the channel is loaded.
     if (m_store && m_store->isChannelMarkedUnread(item.value("id").toString())) {
       item["unread"] = true;
+    }
+    if (m_store) {
+      item["mentionCount"] =
+          m_store->channelMentionCount(item.value("id").toString());
     }
     rawChannels.append(item);
   }

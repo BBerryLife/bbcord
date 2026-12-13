@@ -1,10 +1,13 @@
 1
-73
+76
 About.qml
 ActiveFrameCover.qml
 CaptchaSheet.qml
 ChannelMemberList.qml
 ChatCard.qml
+components/ChannelMenu.qml
+components/ChannelMenuRow.qml
+components/PinnedPanel.qml
 components/SettingItem.qml
 DmList.qml
 EmojiOnlyItem.qml

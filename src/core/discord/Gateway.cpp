@@ -272,6 +272,19 @@ void DiscordGateway::sendMemberListSync(const QString &guildId,
     return;
   }
 
+  if (safeChannelId.startsWith("thread:")) {
+    // Ids are digits, so the payload is built directly. The empty list first makes
+    // the second request count as a change.
+    QString base = "{\"op\":14,\"d\":{\"guild_id\":\"%1\",\"typing\":true,"
+                   "\"threads\":true,\"thread_member_lists\":[%2]}}";
+    sendJsonText(base.arg(safeGuildId, QString()));
+    sendJsonText(
+        base.arg(safeGuildId, "\"" + safeChannelId.mid(7) + "\""));
+    m_activeMemberListGuildId = safeGuildId;
+    m_activeMemberListChannelId = safeChannelId;
+    return;
+  }
+
   // Discord will not resend SYNC for a subscribe identical to the existing one
   // (same guild_id and range [0,99], already sent by sendLazyRequest()). Send an
   // "unsubscribe" (no "channels") first so the real payload counts as a change.
@@ -338,6 +351,7 @@ void DiscordGateway::clearMemberListSync() {
 void DiscordGateway::updateMessageFilterState(
     const QString &selectedChannelId, const QStringList &loadedChannelIds,
     const QString &currentUserId) {
+  m_unreadForwarded.remove(selectedChannelId.trimmed());
   m_selectedChannelId = selectedChannelId.trimmed();
   m_loadedChannelIds.clear();
   for (int i = 0; i < loadedChannelIds.size(); ++i) {
@@ -370,7 +384,7 @@ void DiscordGateway::timerEvent(QTimerEvent *event) {
   qint64 nowMs = mg_millis();
   if (m_lastPollMs != 0) {
     qint64 gapMs = nowMs - m_lastPollMs;
-    if (gapMs > m_pollIntervalMs * 3 && m_pollIntervalMs <= 50) {
+    if (gapMs > 500 && m_pollIntervalMs <= 50) {
       qDebug() << "[discord-gateway] timer gap" << gapMs
                << "ms (expected ~" << m_pollIntervalMs << "ms) - "
                   "poll may be processing coalesced data";

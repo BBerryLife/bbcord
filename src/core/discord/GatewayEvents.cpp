@@ -77,7 +77,11 @@ bool shouldParseDispatch(const QString &eventName) {
          // Answer to op 8 (member roles for chat name colors).
          eventName == "GUILD_MEMBERS_CHUNK" ||
          // "X is typing": only parsed for the open channel (see handleTextMessage()).
-         eventName == "TYPING_START";
+         eventName == "TYPING_START" ||
+         // Unread state and thread member lists.
+         eventName == "PASSIVE_UPDATE_V1" || eventName == "PASSIVE_UPDATE_V2" ||
+         eventName == "CHANNEL_UNREAD_UPDATE" || eventName == "MESSAGE_ACK" ||
+         eventName == "THREAD_MEMBER_LIST_UPDATE";
 }
 
 QByteArray extractArrayBytes(const QByteArray &bytes, const char *fieldName) {
@@ -219,6 +223,16 @@ QVariantMap buildLightReadyPayload(const QByteArray &bytes) {
   // READY's root "guilds" field (hence the ~5MB payload). Only the raw array is
   // extracted via extractArrayField() (no deep parsing); Client.cpp parses guilds as needed.
   payload["guilds"] = DiscordJsonParser::extractArrayField(dataBytes, "guilds");
+
+  // Read state for unread/mention badges (versioned objects with "entries").
+  payload["read_state"] = DiscordJsonParser::extractArrayField(
+      DiscordJsonParser::extractObjectField(dataBytes, "read_state"),
+      "entries");
+  payload["user_guild_settings"] = DiscordJsonParser::extractArrayField(
+      DiscordJsonParser::extractObjectField(dataBytes, "user_guild_settings"),
+      "entries");
+  payload["merged_members"] =
+      DiscordJsonParser::extractArrayField(dataBytes, "merged_members");
 
   return payload;
 }
@@ -528,6 +542,24 @@ void DiscordGateway::handleTextMessage(const char *data, int length) {
     return;
   }
 
+  if (fastEventName == "MESSAGE_ACK") {
+    m_unreadForwarded.remove(
+        DiscordJsonParser::extractStringField(bytes, "channel_id"));
+  } else if (fastEventName == "READY") {
+    m_unreadForwarded.clear();
+  }
+
+  // Only SYNC ops are used. The presence churn (INSERT/UPDATE/DELETE) of a subscribed
+  // server is frequent and large, so it is dropped before parsing.
+  if (fastEventName == "GUILD_MEMBER_LIST_UPDATE" && !bytes.contains("\"SYNC\"")) {
+    int sequence = extractSequence(bytes);
+    if (sequence >= 0) {
+      m_sequence = sequence;
+      persistSession(false);
+    }
+    return;
+  }
+
   if (fastEventName == "MESSAGE_CREATE") {
     int sequence = extractSequence(bytes);
     if (sequence >= 0) {
@@ -557,7 +589,17 @@ void DiscordGateway::handleTextMessage(const char *data, int length) {
       bool shouldForwardLightEvent =
           guildId.isEmpty() ||
           lightPayload.value("mention_everyone").toBool() ||
-          lightPayload.contains("mention_count");
+          lightPayload.contains("mention_count") ||
+          // Role pings: only the client knows our roles.
+          !lightPayload.value("mention_roles").toList().isEmpty();
+      // Plain messages: forward only the first one per channel, enough to mark it
+      // unread without flooding the UI thread.
+      if (!m_unreadForwarded.contains(channelId) &&
+          lightPayload.value("author").toMap().value("id").toString() !=
+              m_currentUserId) {
+        m_unreadForwarded.insert(channelId);
+        shouldForwardLightEvent = true;
+      }
       if (shouldForwardLightEvent) {
         emit dispatchReceived("MESSAGE_CREATE", lightPayload);
       }

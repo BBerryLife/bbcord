@@ -154,59 +154,83 @@
     </message>
 </context>
 <context>
+    <name>ChannelMenu</name>
+    <message>
+        <location filename="../assets/components/ChannelMenu.qml" line="42"/>
+        <source>Show Members</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/components/ChannelMenu.qml" line="50"/>
+        <source>Search</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ChatCard</name>
     <message>
-        <location filename="../assets/ChatCard.qml" line="454"/>
+        <location filename="../assets/ChatCard.qml" line="513"/>
+        <source>Jump to latest</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/ChatCard.qml" line="546"/>
         <source>Loading more messages...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="535"/>
+        <location filename="../assets/ChatCard.qml" line="627"/>
         <source>Replying to </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="567"/>
+        <location filename="../assets/ChatCard.qml" line="659"/>
         <source>Attachments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="634"/>
+        <location filename="../assets/ChatCard.qml" line="726"/>
         <source>File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="709"/>
+        <location filename="../assets/ChatCard.qml" line="801"/>
         <source>Message </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="781"/>
+        <location filename="../assets/ChatCard.qml" line="873"/>
         <source>Editing message</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="807"/>
+        <location filename="../assets/ChatCard.qml" line="908"/>
         <source>First message in this DM</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="808"/>
+        <location filename="../assets/ChatCard.qml" line="909"/>
         <source>Discord&apos;s spam filter often flags a first DM sent from a third-party client, and the account can be restricted or banned. To be safe, send the first message from the official Discord app, then reply here. Send anyway?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="809"/>
+        <location filename="../assets/ChatCard.qml" line="910"/>
         <source>Send anyway</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="810"/>
+        <location filename="../assets/ChatCard.qml" line="231"/>
+        <location filename="../assets/ChatCard.qml" line="911"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="832"/>
+        <location filename="../assets/ChatCard.qml" line="190"/>
+        <source>Search in this chat...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/ChatCard.qml" line="933"/>
         <source>Attach files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -214,48 +238,53 @@
 <context>
     <name>ChatController</name>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="358"/>
-        <location filename="../src/ui/ChatController.cpp" line="1743"/>
+        <location filename="../src/ui/ChatController.cpp" line="341"/>
+        <source>This channel has no pinned messages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/ui/ChatController.cpp" line="655"/>
+        <location filename="../src/ui/ChatController.cpp" line="2077"/>
         <source>Maximum 10 attachments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="526"/>
+        <location filename="../src/ui/ChatController.cpp" line="825"/>
         <source>Someone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="579"/>
+        <location filename="../src/ui/ChatController.cpp" line="878"/>
         <source>%1 is typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="581"/>
+        <location filename="../src/ui/ChatController.cpp" line="880"/>
         <source>%1 and %2 are typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="583"/>
+        <location filename="../src/ui/ChatController.cpp" line="882"/>
         <source>%1, %2, and %3 are typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="588"/>
+        <location filename="../src/ui/ChatController.cpp" line="887"/>
         <source>Several people are typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="1728"/>
+        <location filename="../src/ui/ChatController.cpp" line="2062"/>
         <source>Attachment file not found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="1738"/>
+        <location filename="../src/ui/ChatController.cpp" line="2072"/>
         <source>Attachment is too large</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="1777"/>
+        <location filename="../src/ui/ChatController.cpp" line="2111"/>
         <source>%1 files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -398,72 +427,72 @@
 <context>
     <name>MessageBubble</name>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="112"/>
+        <location filename="../assets/MessageBubble.qml" line="114"/>
         <source>Reply</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="120"/>
+        <location filename="../assets/MessageBubble.qml" line="123"/>
         <source>Copy message</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="129"/>
+        <location filename="../assets/MessageBubble.qml" line="132"/>
         <source>Open attachment</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="138"/>
+        <location filename="../assets/MessageBubble.qml" line="141"/>
         <source>Edit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="147"/>
-        <location filename="../assets/MessageBubble.qml" line="185"/>
+        <location filename="../assets/MessageBubble.qml" line="150"/>
+        <location filename="../assets/MessageBubble.qml" line="188"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="183"/>
+        <location filename="../assets/MessageBubble.qml" line="186"/>
         <source>Delete message</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="184"/>
+        <location filename="../assets/MessageBubble.qml" line="187"/>
         <source>Delete this message?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="186"/>
+        <location filename="../assets/MessageBubble.qml" line="189"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="291"/>
+        <location filename="../assets/MessageBubble.qml" line="294"/>
         <source>failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="291"/>
+        <location filename="../assets/MessageBubble.qml" line="294"/>
         <source>sending</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="291"/>
+        <location filename="../assets/MessageBubble.qml" line="294"/>
         <source>edited</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="518"/>
-        <location filename="../assets/MessageBubble.qml" line="584"/>
-        <location filename="../assets/MessageBubble.qml" line="1068"/>
+        <location filename="../assets/MessageBubble.qml" line="521"/>
+        <location filename="../assets/MessageBubble.qml" line="587"/>
+        <location filename="../assets/MessageBubble.qml" line="1071"/>
         <source>Open attachment: </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/MessageBubble.qml" line="518"/>
-        <location filename="../assets/MessageBubble.qml" line="584"/>
-        <location filename="../assets/MessageBubble.qml" line="1068"/>
+        <location filename="../assets/MessageBubble.qml" line="521"/>
+        <location filename="../assets/MessageBubble.qml" line="587"/>
+        <location filename="../assets/MessageBubble.qml" line="1071"/>
         <source>Open image: </source>
         <translation type="unfinished"></translation>
     </message>
@@ -493,6 +522,19 @@
     <message>
         <location filename="../assets/MfaSheet.qml" line="116"/>
         <source>Verify</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PinnedPanel</name>
+    <message>
+        <location filename="../assets/components/PinnedPanel.qml" line="80"/>
+        <source>Pinned Messages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/components/PinnedPanel.qml" line="260"/>
+        <source>Load more</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

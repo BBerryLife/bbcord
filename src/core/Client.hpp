@@ -104,6 +104,16 @@ Q_SIGNALS:
   // Async REST result, so QML listens via Connections{} instead of reading on demand.
   void archivedThreadsLoaded(const QString &channelId,
                              const QVariantList &threads, bool hasMore);
+  // One page of pinned messages, newest pin first, as chat message maps. oldestPinnedAt is
+  // the cursor for the next page.
+  void channelPinsLoaded(const QString &channelId,
+                         const QString &beforePinnedAt,
+                         const QVariantList &messages, bool hasMore,
+                         const QString &oldestPinnedAt);
+  void channelPinsFailed(const QString &channelId, const QString &message);
+  void channelHistoryLoaded(const QString &channelId, const QString &cursor,
+                            const QVariantList &messages);
+  void channelHistoryFailed(const QString &channelId, const QString &message);
   // offset/sortBy echo the request so QML can tell the creation_time first page apart.
   // totalResults = Discord's "total_results" for the search (the real number of threads
   // in the channel), so QML can keep loading until it has them all.
@@ -136,6 +146,12 @@ public Q_SLOTS:
   Q_INVOKABLE QString avatarSourceForUser(const QString &userId) const;
   Q_INVOKABLE void loadUserAvatar(const QString &userId,
                                   const QString &avatarHash);
+  Q_INVOKABLE void loadChatPins(const QString &channelId,
+                                const QString &beforePinnedAt);
+  Q_INVOKABLE void loadChannelHistory(const QString &channelId,
+                                      const QString &cursor);
+  // Threads have their own member list; remember which ids are threads.
+  Q_INVOKABLE void markThreadChannel(const QString &channelId);
   // Throttled by the caller (ChatController); best effort, never reports errors.
   Q_INVOKABLE void sendChatTyping(const QString &channelId);
   // Read-state ack for the channel on screen; best effort, never reports errors.
@@ -185,6 +201,9 @@ private Q_SLOTS:
                            const QString &channelName);
   void onChannelInfoLoadFailed(const QString &channelId,
                                const QString &message);
+  void onChannelPinsLoaded(const QString &channelId,
+                           const QString &beforePinnedAt,
+                           const QVariantList &items, bool hasMore);
   void onChannelMessagesLoaded(const QString &channelId,
                                const QString &beforeMessageId,
                                const QVariantList &messages);
@@ -349,6 +368,14 @@ private:
   // Last channel requested via requestMemberListSync(), used as a fallback
   // when a GUILD_MEMBER_LIST_UPDATE payload cannot identify its channel.
   QString m_pendingMemberListChannelId;
+  QSet<QString> m_threadChannelIds;
+
+  // Unread/mention state (see modules/Guilds.cpp).
+  void applyReadState(const QVariantMap &ready);
+  void applyUnreadUpdate(const QVariantMap &payload);
+  void applyMessageAck(const QVariantMap &payload);
+  void applyGuildBadges();
+  void applyChannelBadge(const QString &channelId);
   int &m_visibleDmChannelCount;
   int &m_visibleGuildChannelCount;
   bool &m_loadingGuilds;

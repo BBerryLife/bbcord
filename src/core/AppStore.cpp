@@ -265,7 +265,60 @@ void AppStore::markChannelUnread(const QString &channelId) {
 }
 
 void AppStore::clearChannelUnread(const QString &channelId) {
-  m_unreadChannelIds.remove(channelId.trimmed());
+  QString id = channelId.trimmed();
+  m_unreadChannelIds.remove(id);
+  m_unreadGuildByChannel.remove(id);
+  m_mentionsByChannel.remove(id);
+}
+
+int AppStore::channelMentionCount(const QString &channelId) const {
+  return m_mentionsByChannel.value(channelId);
+}
+
+QHash<QString, int> AppStore::guildMentionTotals() const {
+  QHash<QString, int> totals;
+  QHash<QString, QString>::const_iterator it =
+      m_unreadGuildByChannel.constBegin();
+  for (; it != m_unreadGuildByChannel.constEnd(); ++it) {
+    totals[it.value()] += m_mentionsByChannel.value(it.key());
+  }
+  return totals;
+}
+
+QString AppStore::lastRead(const QString &channelId) const {
+  return m_lastReadByChannel.value(channelId);
+}
+
+void AppStore::setLastRead(const QString &channelId, const QString &messageId) {
+  if (!channelId.isEmpty() && !messageId.isEmpty()) {
+    m_lastReadByChannel.insert(channelId, messageId);
+  }
+}
+
+bool AppStore::isChannelMuted(const QString &channelId) const {
+  return m_mutedIds.contains(channelId);
+}
+
+void AppStore::markChannelBadge(const QString &channelId,
+                                const QString &guildId, int addedMentions) {
+  if (channelId.isEmpty()) {
+    return;
+  }
+  m_unreadChannelIds.insert(channelId);
+  if (!guildId.isEmpty()) {
+    m_unreadGuildByChannel.insert(channelId, guildId);
+  }
+  if (addedMentions > 0) {
+    m_mentionsByChannel[channelId] += addedMentions;
+  }
+}
+
+void AppStore::resetBadges(const QSet<QString> &mutedIds) {
+  m_unreadChannelIds.clear();
+  m_unreadGuildByChannel.clear();
+  m_mentionsByChannel.clear();
+  m_lastReadByChannel.clear();
+  m_mutedIds = mutedIds;
 }
 
 void AppStore::selectHome() {
@@ -335,6 +388,7 @@ void AppStore::clearSession() {
   m_memberRoleIdsByGuildId.clear();
   m_memberNicksByGuildId.clear();
   clearChatCache();
+  resetBadges(QSet<QString>());
   selectHome();
 }
 

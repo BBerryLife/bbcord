@@ -7,6 +7,7 @@
 #include "../models/Models.hpp"
 #include "FeatureConstants.hpp"
 
+#include <QDateTime>
 #include <QDebug>
 #include <QMetaObject>
 
@@ -59,9 +60,12 @@ void DiscordClient::requestMemberListSync(const QString &channelId,
            << "guild" << safeGuildId << "channel" << safeChannelId;
   m_pendingMemberListChannelId = safeChannelId;
   if (m_gatewayWorker != 0) {
+    QString target = m_threadChannelIds.contains(safeChannelId)
+                         ? "thread:" + safeChannelId
+                         : safeChannelId;
     QMetaObject::invokeMethod(m_gatewayWorker, "sendMemberListSync",
                               Qt::QueuedConnection, Q_ARG(QString, safeGuildId),
-                              Q_ARG(QString, safeChannelId));
+                              Q_ARG(QString, target));
   }
 }
 
@@ -125,6 +129,65 @@ void DiscordClient::loadOlderChatMessages(const QString &channelId,
         m_networkWorker, "fetchChannelMessages", Qt::QueuedConnection,
         Q_ARG(QString, m_token), Q_ARG(QString, safeChannelId),
         Q_ARG(int, kChatPageSize), Q_ARG(QString, safeBeforeMessageId));
+  }
+}
+
+void DiscordClient::loadChatPins(const QString &channelId,
+                                 const QString &beforePinnedAt) {
+  QString safeChannelId = channelId.trimmed();
+  if (safeChannelId.isEmpty() || m_token.trimmed().isEmpty() ||
+      m_networkWorker == 0) {
+    emit channelPinsFailed(safeChannelId, "Not connected");
+    return;
+  }
+
+  QMetaObject::invokeMethod(m_networkWorker, "fetchChannelPins",
+                            Qt::QueuedConnection, Q_ARG(QString, m_token),
+                            Q_ARG(QString, safeChannelId),
+                            Q_ARG(QString, beforePinnedAt));
+}
+
+void DiscordClient::onChannelPinsLoaded(const QString &channelId,
+                                        const QString &beforePinnedAt,
+                                        const QVariantList &items,
+                                        bool hasMore) {
+  QVariantList messages;
+  QString oldestPinnedAt;
+  for (int i = 0; i < items.size(); ++i) {
+    QVariantMap pin = items.at(i).toMap();
+    oldestPinnedAt = pin.value("pinned_at").toString();
+    DiscordMessage message =
+        DiscordMessage::fromVariantMap(pin.value("message").toMap());
+    if (message.id.isEmpty()) {
+      continue;
+    }
+    QVariantMap data = message.toVariantMap();
+    // Pins are often months old, so the chat's "hh:mm" is not enough.
+    qint64 timestampMs = data.value("timestampMs").toLongLong();
+    if (timestampMs > 0) {
+      data["time"] = QDateTime::fromMSecsSinceEpoch(timestampMs)
+                         .toString("dd/MM/yyyy hh:mm");
+    }
+    messages.append(data);
+  }
+  emit channelPinsLoaded(channelId, beforePinnedAt, messages, hasMore,
+                         oldestPinnedAt);
+}
+
+void DiscordClient::loadChannelHistory(const QString &channelId,
+                                       const QString &cursor) {
+  if (m_token.trimmed().isEmpty() || m_networkWorker == 0) {
+    emit channelHistoryFailed(channelId, "Not connected");
+    return;
+  }
+  QMetaObject::invokeMethod(m_networkWorker, "fetchChannelHistory",
+                            Qt::QueuedConnection, Q_ARG(QString, m_token),
+                            Q_ARG(QString, channelId), Q_ARG(QString, cursor));
+}
+
+void DiscordClient::markThreadChannel(const QString &channelId) {
+  if (!channelId.trimmed().isEmpty()) {
+    m_threadChannelIds.insert(channelId.trimmed());
   }
 }
 
@@ -280,6 +343,17 @@ void DiscordClient::onChatRequestFailed(const QString &operation,
                                         const QString &message) {
   qDebug() << "[discord-client] chat request failed" << operation << message;
   if (m_store == 0) {
+    return;
+  }
+
+  if (operation == "pins") {
+    // Shown inside the pins panel, not in the status line.
+    emit channelPinsFailed(channelId, message);
+    return;
+  }
+
+  if (operation == "history") {
+    emit channelHistoryFailed(channelId, message);
     return;
   }
 

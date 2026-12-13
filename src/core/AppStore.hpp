@@ -1,6 +1,7 @@
 #ifndef AppStore_HPP_
 #define AppStore_HPP_
 
+#include <QHash>
 #include <QMap>
 #include <QSet>
 #include <QObject>
@@ -107,6 +108,15 @@ public:
   // guild was opened). updateGuildChannelUnread() cannot mark it then, so it is
   // tracked here and applied by onGuildChannelsLoaded().
   Q_INVOKABLE bool isChannelMarkedUnread(const QString &channelId) const;
+  int channelMentionCount(const QString &channelId) const;
+  // Guild id -> mention total, with an entry for every guild that has an unread channel.
+  QHash<QString, int> guildMentionTotals() const;
+  QString lastRead(const QString &channelId) const;
+  void setLastRead(const QString &channelId, const QString &messageId);
+  bool isChannelMuted(const QString &channelId) const;
+  void markChannelBadge(const QString &channelId, const QString &guildId,
+                        int addedMentions);
+  void resetBadges(const QSet<QString> &mutedIds);
 
   // Full role list for a guild (from "roles"). Items are QVariantMaps: id, name,
   // color ("#RRGGBB" or empty), position, hoisted. Used by ChannelMemberList.qml.
@@ -258,6 +268,10 @@ private:
   QMap<QString, QVariantList> m_memberListByChannelId;
   // Channels marked unread while another guild was open (see markChannelUnread()).
   QSet<QString> m_unreadChannelIds;
+  QHash<QString, QString> m_unreadGuildByChannel;
+  QHash<QString, int> m_mentionsByChannel;
+  QHash<QString, QString> m_lastReadByChannel;
+  QSet<QString> m_mutedIds;
 };
 
 #endif /* AppStore_HPP_ */

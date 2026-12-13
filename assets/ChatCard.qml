@@ -3,6 +3,7 @@ import bb.cascades.pickers 1.0
 import bb.system 1.2
 import QtQuick 1.0
 import "media"
+import "components"
 
 Page {
     id: chatPage
@@ -26,6 +27,15 @@ Page {
     property bool channelNotificationsOn: true
     // False for DMs and for threads themselves: neither can hold threads.
     property bool threadsAvailable: false
+    // False for DMs: the member list only exists for server channels.
+    property bool membersAvailable: false
+    property bool newerScrollReady: false
+    // In-chat search (header turns into a search bar). Ids newest first.
+    property bool searchVisible: false
+    property variant searchMatches: []
+    property int searchMatchPos: -1
+    property variant channelMenuRef: null
+    property variant pinsPanelRef: null
     // Side of the square header buttons; follows the real title bar height.
     property int headerButtonSize: ui.du(10.0)
     // Icons are a little smaller than the header; threads smaller still.
@@ -48,8 +58,8 @@ Page {
     actionBarVisibility: ChromeVisibility.Hidden
 
     // Native TitleBar in free-form mode: the channel header lives in it. Left: "#" + channel
-    // name. Right: threads, notifications, pin, menu. Threads and the bell work (bell: icon only);
-    // pin and menu are placeholders for later features. A free-form title bar has
+    // name. Right: threads, notifications, pin, menu (bell: icon only for now). The header
+    // turns into the search bar while searching. A free-form title bar has
     // no back button: swipe the page away to close it.
     titleBar: TitleBar {
         id: titleBar
@@ -80,6 +90,7 @@ Page {
                 ]
 
                 Container {
+                    visible: !chatPage.searchVisible
                     layoutProperties: StackLayoutProperties {
                         spaceQuota: 1.0
                     }
@@ -114,7 +125,7 @@ Page {
 
                 ImageButton {
                     id: threadsButton
-                    visible: chatPage.threadsAvailable
+                    visible: chatPage.threadsAvailable && !chatPage.searchVisible
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.threadsIconSize
                     preferredHeight: chatPage.threadsIconSize
@@ -129,6 +140,7 @@ Page {
 
                 ImageButton {
                     id: notificationsButton
+                    visible: !chatPage.searchVisible
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.headerIconSize
                     preferredHeight: chatPage.headerIconSize
@@ -137,13 +149,14 @@ Page {
                     disabledImageSource: chatPage.channelNotificationsOn ? "asset:///images/icons/ic_notifications_on.png" : "asset:///images/icons/ic_notifications_off.png"
 
                     onClicked: {
-                        // TODO: real per-channel mute (later); for now it only flips the icon.
                         chatPage.channelNotificationsOn = ! chatPage.channelNotificationsOn;
+                        chatController.setChannelNotificationsEnabled(chatController.currentChannelId, chatPage.channelNotificationsOn);
                     }
                 }
 
                 ImageButton {
                     id: pinButton
+                    visible: !chatPage.searchVisible
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.headerIconSize
                     preferredHeight: chatPage.headerIconSize
@@ -152,12 +165,13 @@ Page {
                     disabledImageSource: "asset:///images/icons/ic_pin.png"
 
                     onClicked: {
-                        // TODO: pinned messages (later).
+                        chatPage.openPins();
                     }
                 }
 
                 ImageButton {
                     id: menuButton
+                    visible: !chatPage.searchVisible
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.headerIconSize
                     preferredHeight: chatPage.headerIconSize
@@ -166,7 +180,59 @@ Page {
                     disabledImageSource: "asset:///images/icons/ic_menu.png"
 
                     onClicked: {
-                        // TODO: channel menu (later). memberListRequested() is still available for it.
+                        chatPage.openChannelMenu();
+                    }
+                }
+
+                TextField {
+                    id: searchField
+                    visible: chatPage.searchVisible
+                    hintText: qsTr("Search in this chat...")
+                    verticalAlignment: VerticalAlignment.Center
+                    layoutProperties: StackLayoutProperties {
+                        spaceQuota: 1.0
+                    }
+                    onTextChanging: {
+                        chatPage.updateSearch(text);
+                    }
+                }
+                Label {
+                    visible: chatPage.searchVisible
+                    text: chatPage.searchMatches.length > 0
+                        ? (chatPage.searchMatchPos + 1) + "/" + chatPage.searchMatches.length
+                        : (searchField.text.length > 0 ? "0/0" : "")
+                    verticalAlignment: VerticalAlignment.Center
+                    textStyle.fontSize: FontSize.Small
+                    textStyle.color: Color.create("#B5BAC1")
+                }
+                // Up = older match, down = newer match.
+                Button {
+                    visible: chatPage.searchVisible
+                    text: "\u25B2"
+                    preferredWidth: ui.du(7.0)
+                    verticalAlignment: VerticalAlignment.Center
+                    enabled: chatPage.searchMatches.length > 0
+                    onClicked: {
+                        chatPage.gotoSearchMatch(1);
+                    }
+                }
+                Button {
+                    visible: chatPage.searchVisible
+                    text: "\u25BC"
+                    preferredWidth: ui.du(7.0)
+                    verticalAlignment: VerticalAlignment.Center
+                    enabled: chatPage.searchMatches.length > 0
+                    onClicked: {
+                        chatPage.gotoSearchMatch(-1);
+                    }
+                }
+                Button {
+                    visible: chatPage.searchVisible
+                    text: qsTr("Cancel")
+                    preferredWidth: ui.du(12.0)
+                    verticalAlignment: VerticalAlignment.Center
+                    onClicked: {
+                        chatPage.closeSearch();
                     }
                 }
             }
@@ -192,7 +258,8 @@ Page {
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment: VerticalAlignment.Fill
                 dataModel: chatController.chatDataModel
-                stickToEdgePolicy: ListViewStickToEdgePolicy.End
+                // Off in history view, or appended pages would drag the list past them.
+                stickToEdgePolicy: chatController.viewingHistory ? ListViewStickToEdgePolicy.Default : ListViewStickToEdgePolicy.End
                 scrollRole: ScrollRole.Main
                 property bool compactMessageEnabled: chatPage.compactMessageEnabled
                 // Mirrors compactMessageEnabled: delegates run in their own component scope and
@@ -424,8 +491,33 @@ Page {
                                 chatPage.requestOlderFromScroll();
                             }
                         }
+                        onAtEndChanged: {
+                            if (!atEnd) {
+                                chatPage.newerScrollReady = true;
+                            } else if (chatPage.newerScrollReady && chatController.viewingHistory) {
+                                chatPage.newerScrollReady = false;
+                                chatController.requestNewerMessages();
+                            }
+                        }
                     }
                 ]
+            }
+
+            Container {
+                visible: chatController.viewingHistory
+                horizontalAlignment: HorizontalAlignment.Center
+                verticalAlignment: VerticalAlignment.Bottom
+                bottomPadding: ui.du(1.0)
+
+                Button {
+                    text: qsTr("Jump to latest")
+                    preferredWidth: ui.du(32)
+                    color: Color.create("#5865F2")
+                    onClicked: {
+                        chatController.returnToLatest();
+                        chatPage.scrollToBottom();
+                    }
+                }
             }
 
             Container {
@@ -802,6 +894,15 @@ Page {
     }
 
     attachedObjects: [
+        // The list needs a moment to lay out a freshly loaded window before scrolling.
+        Timer {
+            id: jumpScrollTimer
+            property string messageId
+            interval: 250
+            onTriggered: {
+                chatPage.scrollToMessage(messageId);
+            }
+        },
         SystemDialog {
             id: emptyDmWarningDialog
             title: qsTr("First message in this DM")
@@ -840,8 +941,87 @@ Page {
         },
         ImagePreview {
             id: imagePreviewSheet
+        },
+        // Built on first use. The dialogs report back through signals.
+        ComponentDefinition {
+            id: channelMenuDefinition
+            ChannelMenu {
+            }
+        },
+        ComponentDefinition {
+            id: pinsPanelDefinition
+            PinnedPanel {
+            }
         }
     ]
+
+    function openChannelMenu() {
+        var menu = channelMenuRef;
+        if (!menu) {
+            menu = channelMenuDefinition.createObject();
+            menu.membersPicked.connect(function () {
+                chatPage.memberListRequested();
+            });
+            menu.searchPicked.connect(function () {
+                chatPage.searchVisible = true;
+                searchField.requestFocus();
+            });
+            channelMenuRef = menu;
+        }
+        // Same gap under the header as to the right screen edge (the extra clears the
+        // title bar's accent line).
+        menu.topInset = chatPage.headerButtonSize + ui.du(1.5);
+        menu.showMembers = chatPage.membersAvailable;
+        menu.open();
+    }
+
+    function openPins() {
+        var panel = pinsPanelRef;
+        if (!panel) {
+            panel = pinsPanelDefinition.createObject();
+            panel.jumpRequested.connect(function (messageId) {
+                pinsPanelRef.close();
+                chatController.jumpToMessage(messageId);
+            });
+            panel.imageRequested.connect(function (url, imageWidth, imageHeight) {
+                pinsPanelRef.close();
+                chatPage.openImagePreview(url, imageWidth, imageHeight);
+            });
+            panel.channelRequested.connect(function (channelId, channelName, isForum) {
+                pinsPanelRef.close();
+                chatPage.channelMentionRequested(channelId, channelName, isForum);
+            });
+            pinsPanelRef = panel;
+        }
+        panel.topInset = chatPage.headerButtonSize + ui.du(3.0);
+        chatController.requestPins();
+        panel.open();
+    }
+
+    function updateSearch(text) {
+        searchMatches = chatController.searchLoadedMessages(text);
+        searchMatchPos = -1;
+        if (searchMatches.length > 0) {
+            gotoSearchMatch(1);
+        }
+    }
+
+    // step +1 = older, -1 = newer; wraps around.
+    function gotoSearchMatch(step) {
+        var count = searchMatches.length;
+        if (count <= 0) {
+            return;
+        }
+        searchMatchPos = (searchMatchPos + step + count) % count;
+        scrollToMessage(searchMatches[searchMatchPos]);
+    }
+
+    function closeSearch() {
+        searchVisible = false;
+        searchField.text = "";
+        searchMatches = [];
+        searchMatchPos = -1;
+    }
 
     function setReply(messageId, author, message) {
         replyMessageId = messageId;
@@ -951,7 +1131,8 @@ Page {
         // Reset on channel change: ids are per-channel, so an old id could match a
         // different message in the new channel.
         highlightedMessageId = "";
-        channelNotificationsOn = true;
+        channelNotificationsOn = chatController.channelNotificationsEnabled(chatController.currentChannelId);
+        closeSearch();
     }
 
     function deactivatePage() {
@@ -966,6 +1147,7 @@ Page {
             return;
         }
         closeHandled = true;
+        disconnectSignals();
         deactivatePage();
         closed();
     }
@@ -978,33 +1160,60 @@ Page {
         active = true;
     }
 
+    // Named so handlePopped() can disconnect them: a popped page that stays connected
+    // keeps reacting to every later message (and fails once its context is gone).
+    function onChannelSwitched() {
+        channelName = chatController.currentChannelName;
+        clearForChannelSwitch();
+    }
+    function onStorePrepended(channelId, messages) {
+        if (channelId == chatController.currentChannelId) {
+            olderLoadRequested = false;
+        }
+    }
+    function onStoreReset(channelId, messages) {
+        if (channelId == chatController.currentChannelId) {
+            olderLoadRequested = false;
+            scrollToBottom();
+        }
+    }
+    function onStoreMessages(channelId, messages) {
+        if (channelId == chatController.currentChannelId && !chatController.viewingHistory) {
+            scrollToBottom();
+        }
+    }
+    function onHistoryChanged() {
+        olderLoadRequested = false;
+        newerScrollReady = false;
+    }
+    function onMessageJumpReady(messageId) {
+        if (active) {
+            jumpScrollTimer.messageId = messageId;
+            jumpScrollTimer.running = false;
+            jumpScrollTimer.running = true;
+        }
+    }
+
+    function disconnectSignals() {
+        chatController.currentChannelChanged.disconnect(chatPage.onChannelSwitched);
+        chatController.historyChanged.disconnect(chatPage.onHistoryChanged);
+        chatController.messageJumpReady.disconnect(chatPage.onMessageJumpReady);
+        appStore.chatMessagesPrepended.disconnect(chatPage.onStorePrepended);
+        appStore.chatMessagesReset.disconnect(chatPage.onStoreReset);
+        appStore.chatMessagesBatched.disconnect(chatPage.onStoreMessages);
+        appStore.chatMessageAdded.disconnect(chatPage.onStoreMessages);
+    }
+
     onCreationCompleted: {
         active = true;
         channelName = chatController.currentChannelName;
-        chatController.currentChannelChanged.connect(function () {
-            chatPage.channelName = chatController.currentChannelName;
-            chatPage.clearForChannelSwitch();
-        });
-        appStore.chatMessagesPrepended.connect(function (channelId, messages) {
-            if (channelId == chatController.currentChannelId) {
-                chatPage.olderLoadRequested = false;
-            }
-        });
-        appStore.chatMessagesReset.connect(function (channelId, messages) {
-            if (channelId == chatController.currentChannelId) {
-                chatPage.olderLoadRequested = false;
-                chatPage.scrollToBottom();
-            }
-        });
-        appStore.chatMessagesBatched.connect(function (channelId, messages) {
-            if (channelId == chatController.currentChannelId) {
-                chatPage.scrollToBottom();
-            }
-        });
-        appStore.chatMessageAdded.connect(function (channelId, message) {
-            if (channelId == chatController.currentChannelId) {
-                chatPage.scrollToBottom();
-            }
-        });
+        channelNotificationsOn = chatController.channelNotificationsEnabled(chatController.currentChannelId);
+        chatController.currentChannelChanged.connect(chatPage.onChannelSwitched);
+        chatController.historyChanged.connect(chatPage.onHistoryChanged);
+        chatController.messageJumpReady.connect(chatPage.onMessageJumpReady);
+        appStore.chatMessagesPrepended.connect(chatPage.onStorePrepended);
+        appStore.chatMessagesReset.connect(chatPage.onStoreReset);
+        appStore.chatMessagesBatched.connect(chatPage.onStoreMessages);
+        appStore.chatMessageAdded.connect(chatPage.onStoreMessages);
     }
 }

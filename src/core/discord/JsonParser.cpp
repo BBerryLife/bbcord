@@ -194,7 +194,7 @@ QByteArray DiscordJsonParser::buildGuildSubscribePayload(
   QString safeChannelId = channelId.trimmed();
   data["guild_id"] = safeGuildId;
   data["typing"] = true;
-  data["activities"] = true;
+  data["activities"] = false;
   data["threads"] = true;
 
   QVariantMap guildSubscriptions;
@@ -234,7 +234,7 @@ QByteArray DiscordJsonParser::buildMemberListSyncPayload(
   QString safeChannelId = channelId.trimmed();
   data["guild_id"] = safeGuildId;
   data["typing"] = true;
-  data["activities"] = true;
+  data["activities"] = false;
   data["threads"] = true;
 
   // NO "guild_subscriptions" here — unlike buildGuildSubscribePayload()
@@ -274,7 +274,7 @@ QByteArray DiscordJsonParser::buildMemberListUnsubscribePayload(
   // following buildMemberListSyncPayload() counts as a new subscribe and gets a SYNC
   // (see DiscordGateway::sendMemberListSync()).
   data["typing"] = true;
-  data["activities"] = true;
+  data["activities"] = false;
   data["threads"] = true;
 
   QVariantMap root;

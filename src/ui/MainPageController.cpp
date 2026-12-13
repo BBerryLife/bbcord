@@ -4,7 +4,76 @@
 #include "../core/Client.hpp"
 #include "SettingsController.hpp"
 
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QStringList>
+#include <QUrl>
+#include <QtGui/QImage>
+
+namespace {
+// A closed folder used to be a grid of ~20 controls and four images per row, which
+// made the server list stutter. The 2x2 preview is now painted once into a PNG, so
+// a folder row costs the same as a server row. Returns "" while any of the icons is
+// missing (the QML grid is used then, which can show initials).
+QString folderThumbnail(const QVariantList &guilds) {
+  QStringList files;
+  QString key;
+  for (int i = 0; i < guilds.size() && i < 4; ++i) {
+    QString icon = guilds.at(i).toMap().value("icon").toString();
+    if (!icon.startsWith("file:")) {
+      return QString();
+    }
+    QString file = QUrl(icon).toLocalFile();
+    QFileInfo info(file);
+    if (!info.exists()) {
+      return QString();
+    }
+    files.append(file);
+    key += file + QString::number(info.lastModified().toTime_t()) + "|";
+  }
+
+  QString directory = QDir::homePath() + "/folder_thumbs";
+  QString target =
+      directory + QString("/%1%2.png").arg(qHash(key)).arg(key.size());
+  if (QFile::exists(target)) {
+    return "file://" + target;
+  }
+
+  // 160px stands for the row's 10du: 8px margin and gap, 68px cells.
+  // Pixels are blended by hand: no QPainter, so no QApplication is needed.
+  QImage canvas(160, 160, QImage::Format_ARGB32_Premultiplied);
+  canvas.fill(0);
+  for (int i = 0; i < files.size(); ++i) {
+    QImage icon(files.at(i));
+    if (icon.isNull()) {
+      return QString();
+    }
+    icon = icon.scaled(68, 68, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+               .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    int left = 8 + (i % 2) * 76;
+    int top = 8 + (i / 2) * 76;
+    for (int y = 0; y < 68; ++y) {
+      const QRgb *from = reinterpret_cast<const QRgb *>(icon.scanLine(y));
+      QRgb *to = reinterpret_cast<QRgb *>(canvas.scanLine(top + y)) + left;
+      for (int x = 0; x < 68; ++x) {
+        // Premultiplied "icon over #5865F2".
+        QRgb pixel = from[x];
+        int rest = 255 - qAlpha(pixel);
+        to[x] = qRgb(qRed(pixel) + 0x58 * rest / 255,
+                     qGreen(pixel) + 0x65 * rest / 255,
+                     qBlue(pixel) + 0xF2 * rest / 255);
+      }
+    }
+  }
+
+  if (!QDir().mkpath(directory) || !canvas.save(target, "PNG")) {
+    return QString();
+  }
+  return "file://" + target;
+}
+} // namespace
 
 MainPageController::MainPageController(DiscordClient *client, AppStore *store,
                                        SettingsController *settings,
@@ -171,7 +240,9 @@ QVariantList MainPageController::flattenedGuildItems() const {
     }
     folderItem["expanded"] = expanded;
     folderItem["guilds"] = folderGuilds;
-    folderItem["icon"] = QString();
+    folderItem["icon"] =
+        expanded ? QString("asset:///images/icons/ic_folder_color.png")
+                 : folderThumbnail(folderGuilds);
     folderItem["initials"] = "F";
     folderItem["mentionCount"] = 0;
     folderItem["unread"] = false;

@@ -47,6 +47,9 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/Settings.qml) \
         $$quote($$BASEDIR/assets/ThreadList.qml) \
         $$quote($$BASEDIR/assets/UserSheet.qml) \
+        $$quote($$BASEDIR/assets/components/ChannelMenu.qml) \
+        $$quote($$BASEDIR/assets/components/ChannelMenuRow.qml) \
+        $$quote($$BASEDIR/assets/components/PinnedPanel.qml) \
         $$quote($$BASEDIR/assets/components/SettingItem.qml) \
         $$quote($$BASEDIR/assets/icon.png) \
         $$quote($$BASEDIR/assets/images/active_frame/activeframe_bbcord_big.png) \

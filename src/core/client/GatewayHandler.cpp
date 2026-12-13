@@ -7,6 +7,7 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QMetaObject>
+#include <QSettings>
 #include <QTimer>
 
 namespace {
@@ -133,6 +134,13 @@ QString previewContentFromPayload(const QString &content,
            << payload.keys();
   return QLatin1String("New message");
 }
+// The header bell. A fresh QSettings + sync() so the headless service sees the app's
+// latest choice. Only consulted when a notification would otherwise fire.
+bool notificationsOn(const QString &channelId) {
+  QSettings settings;
+  settings.sync();
+  return !settings.value("notify/off/" + channelId, false).toBool();
+}
 } // namespace
 
 GatewayHandler::GatewayHandler(DiscordClient *client, AppStore *store,
@@ -147,8 +155,8 @@ GatewayHandler::~GatewayHandler() { flushMessageQueue(); }
 void GatewayHandler::applyGatewayOrderingEvent(
     const QString &eventName, const QVariantMap &payload,
     QStringList &pendingUnreadGuildIds,
-    QVariantMap &pendingMentionCountsByGuildId,
-    QVariantMap &pendingMentionCountsByChannelId,
+    QVariantMap & /* pendingMentionCountsByGuildId: kept in AppStore now */,
+    QVariantMap & /* pendingMentionCountsByChannelId */,
     QStringList &pendingUnreadChannelIds, bool &pendingDmUiUpdate,
     bool &gatewayUiUpdateQueued) {
   if (eventName == "MESSAGE_CREATE") {
@@ -186,35 +194,17 @@ void GatewayHandler::applyGatewayOrderingEvent(
                << (m_store ? m_store->selectedChannelId() : QString("<no store>"))
                << "isCurrentlyOpenChannel" << isCurrentlyOpenChannel;
 
-      if (!isCurrentlyOpenChannel) {
+      bool mentionsCurrentUser = gatewayMessageMentionsCurrentUser(payload);
+      bool muted = m_store != 0 && (m_store->isChannelMuted(channelId) ||
+                                    m_store->isChannelMuted(guildId));
+      if (!isCurrentlyOpenChannel && m_store != 0 && !channelId.isEmpty() &&
+          (mentionsCurrentUser || !muted)) {
+        m_store->markChannelBadge(channelId, guildId,
+                                  mentionsCurrentUser ? 1 : 0);
         if (!pendingUnreadGuildIds.contains(guildId)) {
           pendingUnreadGuildIds.append(guildId);
         }
-      }
-      bool mentionsCurrentUser = gatewayMessageMentionsCurrentUser(payload);
-      if (!isCurrentlyOpenChannel) {
-        if (payload.contains("mention_count")) {
-          pendingMentionCountsByGuildId.insert(
-              guildId, payload.value("mention_count").toInt());
-        } else if (mentionsCurrentUser) {
-          int mentionCount = 0;
-          if (pendingMentionCountsByGuildId.contains(guildId)) {
-            mentionCount = pendingMentionCountsByGuildId.value(guildId).toInt();
-          } else {
-            QMetaObject::invokeMethod(
-                m_client, "guildMentionCount", Qt::DirectConnection,
-                Q_RETURN_ARG(int, mentionCount), Q_ARG(QString, guildId));
-          }
-          pendingMentionCountsByGuildId.insert(guildId, mentionCount + 1);
-        }
-        if (mentionsCurrentUser && !channelId.isEmpty()) {
-          int channelMentionCount =
-              pendingMentionCountsByChannelId.value(channelId).toInt();
-          pendingMentionCountsByChannelId.insert(channelId,
-                                                 channelMentionCount + 1);
-        }
-        if (!channelId.isEmpty() &&
-            !pendingUnreadChannelIds.contains(channelId)) {
+        if (!pendingUnreadChannelIds.contains(channelId)) {
           pendingUnreadChannelIds.append(channelId);
         }
       }
@@ -356,7 +346,7 @@ MentionNotification GatewayHandler::buildMentionNotification(
     }
     QString authorName = authorDisplayNameFromPayload(payload);
 
-    result.shouldNotify = true;
+    result.shouldNotify = notificationsOn(channelId);
     result.sourceId = channelId;
     result.title = serverName;
     result.preview =
@@ -383,7 +373,7 @@ MentionNotification GatewayHandler::buildMentionNotification(
     QString authorName = authorDisplayNameFromPayload(payload);
     QString title = !dmName.isEmpty() ? dmName : authorName;
 
-    result.shouldNotify = true;
+    result.shouldNotify = notificationsOn(channelId);
     result.sourceId = channelId;
     result.title = title;
     result.preview =
@@ -397,7 +387,7 @@ MentionNotification GatewayHandler::buildMentionNotification(
   QString authorName = authorDisplayNameFromPayload(payload);
   QString title = !dmName.isEmpty() ? dmName : authorName;
 
-  result.shouldNotify = true;
+  result.shouldNotify = notificationsOn(channelId);
   result.sourceId = channelId;
   result.title = title;
   result.preview =

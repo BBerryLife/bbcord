@@ -106,6 +106,8 @@ protected:
   void timerEvent(QTimerEvent *event);
 
 private:
+  // Channels whose "new message" was already reported (see handleTextMessage()).
+  QSet<QString> m_unreadForwarded;
   static void eventHandler(struct mg_connection *connection, int event,
                            void *eventData);
 

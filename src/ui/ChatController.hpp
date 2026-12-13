@@ -1,6 +1,7 @@
 #ifndef ChatController_HPP_
 #define ChatController_HPP_
 
+#include "../core/client/MessageCache.hpp"
 #include <QHash>
 #include <QObject>
 #include <QSet>
@@ -43,8 +44,29 @@ class ChatController : public QObject {
                  pendingAttachmentsModel NOTIFY pendingAttachmentChanged)
   Q_PROPERTY(bb::cascades::DataModel *chatDataModel READ chatDataModel NOTIFY
                  chatDataModelChanged)
+  // Pinned messages of the open channel, filled when the pins panel opens.
+  Q_PROPERTY(bb::cascades::DataModel *pinnedDataModel READ pinnedDataModel
+                 CONSTANT)
+  Q_PROPERTY(bool pinsLoading READ pinsLoading NOTIFY pinsStateChanged)
+  Q_PROPERTY(bool pinsHasMore READ pinsHasMore NOTIFY pinsStateChanged)
+  // Error or empty-list text for the pins panel; empty when there is nothing to say.
+  Q_PROPERTY(QString pinsStatus READ pinsStatus NOTIFY pinsStateChanged)
+
+  // True while the list shows a window of older history (after a jump).
+  Q_PROPERTY(bool viewingHistory READ viewingHistory NOTIFY historyChanged)
 
 public:
+  bool viewingHistory() const { return m_viewingHistory; }
+  // Shows the message, loading the history around it if needed.
+  Q_INVOKABLE void jumpToMessage(const QString &messageId);
+  Q_INVOKABLE void returnToLatest();
+  Q_INVOKABLE void requestNewerMessages();
+  // The header bell, per channel. Off = no ping and no Hub item; badges stay.
+  Q_INVOKABLE bool channelNotificationsEnabled(const QString &channelId) const;
+  Q_INVOKABLE void setChannelNotificationsEnabled(const QString &channelId,
+                                                  bool enabled);
+  Q_INVOKABLE void markThreadChannel(const QString &channelId);
+
   explicit ChatController(DiscordClient *client, AppStore *store,
                           QObject *parent = 0);
   ~ChatController();
@@ -60,6 +82,18 @@ public:
   QString pendingAttachmentError() const;
   bb::cascades::DataModel *pendingAttachmentsModel() const;
   bb::cascades::DataModel *chatDataModel() const;
+
+  bb::cascades::DataModel *pinnedDataModel() const;
+  bool pinsLoading() const { return m_pinsLoading; }
+  bool pinsHasMore() const { return m_pinsHasMore; }
+  QString pinsStatus() const { return m_pinsStatus; }
+
+  // Reloads the first page / appends the next one.
+  Q_INVOKABLE void requestPins();
+  Q_INVOKABLE void requestMorePins();
+  // Ids of the loaded messages whose text or attachment name contains `text`, newest
+  // first. Searches only what is already in the chat; nothing is sent to Discord.
+  Q_INVOKABLE QStringList searchLoadedMessages(const QString &text) const;
 
   Q_INVOKABLE void openChannel(const QString &channelId, const QString &guildId,
                                const QString &channelName);
@@ -124,6 +158,11 @@ Q_SIGNALS:
                             const QString &nonce, const QString &replyMessageId,
                             const QStringList &attachmentPaths);
   void typingRequested(const QString &channelId);
+  void pinsStateChanged();
+  void historyChanged();
+  void messageJumpReady(const QString &messageId);
+  void historyRequested(const QString &channelId, const QString &cursor);
+  void pinsRequested(const QString &channelId, const QString &beforePinnedAt);
   void ackRequested(const QString &channelId, const QString &messageId);
   void editMessageRequested(const QString &channelId, const QString &messageId,
                             const QString &content);
@@ -131,6 +170,14 @@ Q_SIGNALS:
                               const QString &messageId);
 
 private Q_SLOTS:
+  void onChannelHistoryLoaded(const QString &channelId, const QString &cursor,
+                              const QVariantList &messages);
+  void onChannelHistoryFailed(const QString &channelId, const QString &message);
+  void onChannelPinsLoaded(const QString &channelId,
+                           const QString &beforePinnedAt,
+                           const QVariantList &messages, bool hasMore,
+                           const QString &oldestPinnedAt);
+  void onChannelPinsFailed(const QString &channelId, const QString &message);
   void clearMediaCacheState();
   void ackCurrentChannel();
   void onTypingStarted(const QString &channelId, const QString &userId,
@@ -189,13 +236,31 @@ private:
   bool sameMessageIdentity(const QVariantMap &left,
                            const QVariantMap &right) const;
   void refreshModelGroupingAround(int index);
-  void updateAttachmentImageInModel(const QString &url, const QString &image,
+  void updateAttachmentImageInModel(bb::cascades::ArrayDataModel *model,
+                                    const QString &url, const QString &image,
                                     bool loading, bool failed);
+  void clearPins();
+  void resetHistory();
+  void sendHistoryRequest(const QString &cursor);
+  void sendPinsRequest(const QString &beforePinnedAt);
 
   DiscordClient *m_client;
   AppStore *m_store;
   bb::cascades::ArrayDataModel *m_chatDataModel;
   bb::cascades::ArrayDataModel *m_pendingAttachmentsModel;
+  bb::cascades::ArrayDataModel *m_pinnedDataModel;
+  bool m_pinsLoading;
+  bool m_pinsHasMore;
+  QString m_pinsStatus;
+  QString m_pinsRequestedBefore; // cursor of the request in flight
+  QString m_pinsCursor;          // "pinned_at" of the oldest pin loaded
+  // History window kept apart from AppStore, which keeps receiving live messages.
+  MessageCache m_history;
+  bool m_viewingHistory;
+  bool m_historyLoading;
+  bool m_historyHasOlder;
+  bool m_historyHasNewer;
+  QString m_jumpTargetId;
   QThread *m_imageThread;
   AttachmentImageCacheWorker *m_imageWorker;
   QHash<QString, QString> m_cachedAttachmentImages;

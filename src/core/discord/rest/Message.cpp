@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QStringList>
+#include <QUrl>
 
 namespace {
 const qint64 kMaxAttachmentBytes = 8 * 1024 * 1024;
@@ -59,6 +60,61 @@ void DiscordRestClient::fetchChannelMessages(const QString &token,
   }
 
   restRequest.type = ChannelMessagesRequest;
+  enqueueRequest(restRequest);
+}
+
+void DiscordRestClient::fetchChannelPins(const QString &token,
+                                         const QString &channelId,
+                                         const QString &beforePinnedAt) {
+  RestRequest restRequest;
+  restRequest.token = token.trimmed();
+  restRequest.channelId = channelId.trimmed();
+  restRequest.beforeMessageId = beforePinnedAt.trimmed();
+  if (restRequest.token.isEmpty() || restRequest.channelId.isEmpty()) {
+    emit chatRequestFailed("pins", restRequest.channelId, QString(),
+                           "Pins request is empty");
+    return;
+  }
+
+  restRequest.requestMethod = "GET";
+  restRequest.requestPath =
+      QString("/api/v9/channels/%1/messages/pins?limit=25")
+          .arg(restRequest.channelId);
+  if (!restRequest.beforeMessageId.isEmpty()) {
+    // An ISO8601 timestamp: "+" and ":" must be escaped. Appended, not passed through
+    // arg(), so the "%XX" sequences are not read as placeholders.
+    restRequest.requestPath +=
+        QString("&before=") + QString::fromLatin1(QUrl::toPercentEncoding(
+                                  restRequest.beforeMessageId));
+  }
+
+  restRequest.type = ChannelPinsRequest;
+  enqueueRequest(restRequest);
+}
+
+void DiscordRestClient::fetchChannelHistory(const QString &token,
+                                            const QString &channelId,
+                                            const QString &cursor) {
+  RestRequest restRequest;
+  restRequest.token = token.trimmed();
+  restRequest.channelId = channelId.trimmed();
+  restRequest.beforeMessageId = cursor;
+  QString mode = cursor.section(':', 0, 0);
+  QString anchor = cursor.section(':', 1);
+  if (restRequest.token.isEmpty() || restRequest.channelId.isEmpty() ||
+      anchor.isEmpty()) {
+    emit chatRequestFailed("history", restRequest.channelId, QString(),
+                           "History request is empty");
+    return;
+  }
+
+  restRequest.requestMethod = "GET";
+  restRequest.requestPath =
+      QString("/api/v9/channels/%1/messages?limit=50&%2=%3")
+          .arg(restRequest.channelId)
+          .arg(mode)
+          .arg(anchor);
+  restRequest.type = ChannelHistoryRequest;
   enqueueRequest(restRequest);
 }
 

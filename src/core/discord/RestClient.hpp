@@ -24,6 +24,8 @@ enum RequestType {
   ArchivedThreadsRequest,
   ThreadSearchRequest,
   ChannelMessagesRequest,
+  ChannelPinsRequest,
+  ChannelHistoryRequest,
   ChannelInfoRequest,
   SendMessageRequest,
   UploadMessageRequest,
@@ -107,6 +109,15 @@ public:
                          int offset, const QString &sortBy);
   void fetchChannelMessages(const QString &token, const QString &channelId,
                             int limit, const QString &beforeMessageId);
+  // GET /channels/{id}/messages/pins: newest pin first, 25 per page. beforePinnedAt (empty =
+  // first page) is the "pinned_at" of the oldest pin already loaded, not a message id.
+  // Failures arrive through chatRequestFailed() with operation "pins".
+  void fetchChannelPins(const QString &token, const QString &channelId,
+                        const QString &beforePinnedAt);
+  // One page of history around/before/after a message. cursor is "around:<id>",
+  // "before:<id>" or "after:<id>". Failures: chatRequestFailed() operation "history".
+  void fetchChannelHistory(const QString &token, const QString &channelId,
+                           const QString &cursor);
   // GET /channels/{id}: a single channel with "guild_id" and "name". Only a fallback
   // for Hub-invoked opens when nothing is cached (cold start); DMs have no "guild_id".
   void fetchChannelInfo(const QString &token, const QString &channelId);
@@ -171,6 +182,12 @@ Q_SIGNALS:
   void channelInfoLoaded(const QString &channelId, const QString &guildId,
                          const QString &channelName);
   void channelInfoLoadFailed(const QString &channelId, const QString &message);
+  // "items" is the raw [{pinned_at, message}] array.
+  void channelPinsLoaded(const QString &channelId,
+                         const QString &beforePinnedAt,
+                         const QVariantList &items, bool hasMore);
+  void channelHistoryLoaded(const QString &channelId, const QString &cursor,
+                            const QVariantList &messages);
   void channelMessageSent(const QString &channelId, const QString &nonce,
                           const QVariantMap &message);
   void channelMessageEdited(const QString &channelId,

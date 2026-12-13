@@ -53,6 +53,8 @@ Container {
     property bool previewVisible: false
     property bool ownMessage: false
     property bool deleteAllowed: false
+    // Pins panel: long-press only offers actions that do not change anything.
+    property bool readOnly: false
     property int attachmentTotal: 0
     property int maxInlineAttachments: 6
     property real maxImageWidthDu: 50.4
@@ -111,6 +113,7 @@ Container {
                 ActionItem {
                     title: qsTr("Reply")
                     imageSource: "asset:///images/icons/ic_reply.png"
+                    enabled: !root.readOnly
 
                     onTriggered: {
                         root.replyRequested(root.messageId, root.author, root.message);
@@ -137,7 +140,7 @@ Container {
                 ActionItem {
                     title: qsTr("Edit")
                     imageSource: "asset:///images/icons/ic_edit.png"
-                    enabled: root.isOwnMessage() && !root.pending && !root.failed
+                    enabled: !root.readOnly && root.isOwnMessage() && !root.pending && !root.failed
 
                     onTriggered: {
                         root.editRequested(root.messageId, root.message);
@@ -146,7 +149,7 @@ Container {
                 DeleteActionItem {
                     title: qsTr("Delete")
                     imageSource: "asset:///images/icons/action_delete.png"
-                    enabled: root.canDeleteMessage()
+                    enabled: !root.readOnly && root.canDeleteMessage()
                                     
                     onTriggered: {
                         deleteMessageDialog.show();

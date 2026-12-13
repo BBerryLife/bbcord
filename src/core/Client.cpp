@@ -723,6 +723,38 @@ void DiscordClient::onGatewayDispatch(const QString &eventName,
     return;
   }
 
+  if (eventName == "PASSIVE_UPDATE_V1" || eventName == "PASSIVE_UPDATE_V2" ||
+      eventName == "CHANNEL_UNREAD_UPDATE") {
+    applyUnreadUpdate(payload);
+    return;
+  }
+  if (eventName == "MESSAGE_ACK") {
+    applyMessageAck(payload);
+    return;
+  }
+  if (eventName == "THREAD_MEMBER_LIST_UPDATE") {
+    // Same shape as a server member list SYNC, so it goes through that path.
+    QVariantList items;
+    QVariantList members = payload.value("members").toList();
+    for (int i = 0; i < members.size(); ++i) {
+      QVariantMap entry = members.at(i).toMap();
+      QVariantMap member = entry.value("member").toMap();
+      member["presence"] = entry.value("presence");
+      QVariantMap item;
+      item["member"] = member;
+      items.append(item);
+    }
+    QVariantMap syncOp;
+    syncOp["op"] = "SYNC";
+    syncOp["items"] = items;
+    QVariantMap listUpdate;
+    listUpdate["guild_id"] = payload.value("guild_id");
+    listUpdate["channel_id"] = payload.value("thread_id");
+    listUpdate["ops"] = QVariantList() << QVariant(syncOp);
+    onGatewayDispatch("GUILD_MEMBER_LIST_UPDATE", listUpdate);
+    return;
+  }
+
   if (eventName == "READY" || eventName == "USER_SETTINGS_PROTO_UPDATE") {
     QVariantList folders = payload.value("guild_folders").toList();
     if (folders.isEmpty()) {
@@ -765,6 +797,7 @@ void DiscordClient::onGatewayDispatch(const QString &eventName,
           mergeGuildRolesIntoCache(readyGuildId, guildRaw);
         }
       }
+      applyReadState(payload);
     }
   }
 
@@ -806,6 +839,12 @@ void DiscordClient::onGatewayDispatch(const QString &eventName,
     qDebug() << "[discord-gateway] GUILD_MEMBER_LIST_UPDATE received guild"
              << guildId << "channel" << channelId << "ops"
              << payload.value("ops").toList().size();
+
+    // A server list must not overwrite the open thread's member list.
+    if (m_threadChannelIds.contains(channelId) &&
+        !payload.contains("channel_id")) {
+      return;
+    }
 
     if (!guildId.isEmpty() && m_store) {
       QVariantList roles = m_store->guildRolesForGuild(guildId);
@@ -1403,6 +1442,8 @@ void DiscordClient::onGatewayGuildsAndDmsReady(
   m_guilds = updatedGuilds;
   m_orderedGuildIds = orderedGuildIds;
   sortGuilds();
+  // The snapshot above can predate the read state from this READY.
+  applyGuildBadges();
   m_dmPresenceByUserId = dmPresenceByUserId;
   for (QVariantMap::const_iterator it = m_dmPresenceByUserId.constBegin();
        it != m_dmPresenceByUserId.constEnd(); ++it) {
@@ -1532,8 +1573,6 @@ void DiscordClient::flushGatewayUiUpdates() {
 
   QStringList guildIds = m_pendingUnreadGuildIds;
   QStringList channelIds = m_pendingUnreadChannelIds;
-  QVariantMap mentionCounts = m_pendingMentionCountsByGuildId;
-  QVariantMap channelMentionCounts = m_pendingMentionCountsByChannelId;
   bool dmChanged = m_pendingDmUiUpdate;
   m_pendingUnreadGuildIds.clear();
   m_pendingUnreadChannelIds.clear();
@@ -1541,67 +1580,31 @@ void DiscordClient::flushGatewayUiUpdates() {
   m_pendingMentionCountsByChannelId.clear();
   m_pendingDmUiUpdate = false;
 
-  // Diagnostic logging for flushGatewayUiUpdates() (pending guild/channel ids).
-  qDebug() << "[discord-chat] flushGatewayUiUpdates guildIds=" << guildIds
-           << "channelIds=" << channelIds
-           << "mentionCounts=" << mentionCounts;
-
   applyPendingDmPresences();
 
-  for (int i = 0; i < guildIds.size(); ++i) {
-    updateGuildUnread(guildIds.at(i), true);
-    if (mentionCounts.contains(guildIds.at(i))) {
-      updateGuildMentionCount(guildIds.at(i),
-                              mentionCounts.value(guildIds.at(i)).toInt());
-    }
-  }
+  // The state is already in AppStore; only push what changed to the lists.
+  bool channelsChanged = false;
   for (int i = 0; i < channelIds.size(); ++i) {
-    updateGuildChannelUnread(channelIds.at(i), true);
-    // updateGuildChannelUnread() only applies to the currently open guild, so
-    // markChannelUnread() records it independently and it is applied when that
-    // guild's channels load (see AppStore.hpp).
-    if (m_store) {
-      m_store->markChannelUnread(channelIds.at(i));
-    }
+    bool unreadChanged = updateGuildChannelUnread(channelIds.at(i), true);
+    bool countChanged = m_store && updateGuildChannelMentionCount(
+                            channelIds.at(i),
+                            m_store->channelMentionCount(channelIds.at(i)));
+    channelsChanged = channelsChanged || unreadChanged || countChanged;
   }
-  QStringList mentionChannelIds = channelMentionCounts.keys();
-  for (int i = 0; i < mentionChannelIds.size(); ++i) {
-    QString mentionChannelId = mentionChannelIds.at(i);
-    int mentionCount = 0;
-    for (int j = 0; j < m_allGuildChannels.size(); ++j) {
-      QVariantMap channel = m_allGuildChannels.at(j).toMap();
-      if (channel.value("id").toString() == mentionChannelId) {
-        mentionCount = channel.value("mentionCount").toInt();
-        break;
-      }
-    }
-    updateGuildChannelMentionCount(
-        mentionChannelId,
-        mentionCount + channelMentionCounts.value(mentionChannelId).toInt());
-  }
-
   if (!guildIds.isEmpty()) {
-    sortGuilds();
+    applyGuildBadges();
   }
 
   if (m_store) {
-    if (!guildIds.isEmpty()) {
-      m_store->setGuilds(m_guilds);
-    }
     if (dmChanged) {
       m_store->setDmChannels(m_dmChannels);
     }
-    if (!channelIds.isEmpty() || !mentionChannelIds.isEmpty()) {
+    if (channelsChanged) {
       m_store->setGuildChannels(m_visibleGuildChannels);
     }
   }
-
-  if (!guildIds.isEmpty()) {
-    scheduleGuildsCacheSave();
-  }
   if (dmChanged) {
     scheduleDmChannelsCacheSave();
-    syncGatewayOrderingStateToWorker();
   }
 }
 

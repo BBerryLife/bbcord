@@ -58,6 +58,8 @@ Page {
                 }
 
                 listItemComponents: [
+                    // Two templates, so ordinary server rows do not carry the folder grid's
+                    // ~20 controls while scrolling.
                     ListItemComponent {
                         type: ""
 
@@ -109,7 +111,7 @@ Page {
                             }
 
                             Container {
-                                visible: ListItemData.type != "folder" && ListItemData.icon !== ""
+                                visible: ListItemData.icon !== ""
                                 horizontalAlignment: HorizontalAlignment.Fill
                                 verticalAlignment: VerticalAlignment.Fill
                                 topPadding: selectedServer ? ui.du(0.5) : 0
@@ -130,7 +132,7 @@ Page {
                             Label {
                                 text: ListItemData.initials
 
-                                visible: ListItemData.type != "folder" && ListItemData.icon === ""
+                                visible: ListItemData.icon === ""
 
                                 horizontalAlignment: HorizontalAlignment.Center
                                 verticalAlignment: VerticalAlignment.Center
@@ -140,7 +142,91 @@ Page {
                             }
 
                             Container {
-                                visible: ListItemData.type == "folder"
+                                preferredWidth: ui.du(1.0)
+                                preferredHeight: ui.du(4.0)
+                                horizontalAlignment: HorizontalAlignment.Left
+                                verticalAlignment: VerticalAlignment.Center
+                                background: Color.create("#FFFFFF")
+                                // White bar for any new message (unread or mentionCount > 0). The red badge below
+                                // is layered on top of it for pings only.
+                                visible: (ListItemData.type == "server" || ListItemData.type == "folder") && (ListItemData.unread == true || ListItemData.mentionCount > 0)
+                            }
+
+                            Container {
+                                preferredWidth: ui.du(3)
+                                preferredHeight: ui.du(3)
+                                horizontalAlignment: HorizontalAlignment.Right
+                                verticalAlignment: VerticalAlignment.Top
+                                background: Color.create("#ED4245")
+                                // Pings also get this red count badge, together with the white bar; both clear when mentionCount drops to 0.
+                                visible: ListItemData.mentionCount > 0
+
+                                layout: DockLayout {}
+
+                                Label {
+                                    text: ListItemData.mentionCount > 99 ? "99+" : ListItemData.mentionCount
+                                    horizontalAlignment: HorizontalAlignment.Center
+                                    verticalAlignment: VerticalAlignment.Center
+                                    textStyle.color: Color.White
+                                    textStyle.fontWeight: FontWeight.Bold
+                                    textStyle.fontSize: FontSize.XXSmall
+                                }
+                            }
+
+                        }
+                    },
+                    ListItemComponent {
+                        type: "folder"
+
+                        Container {
+                            preferredWidth: ui.du(10)
+                            preferredHeight: ui.du(10)
+                            property string lastIconRequestId: ""
+                            property bool selectedItem: ListItemData.active == true
+                            property bool selectedServer: selectedItem && ListItemData.type == "server"
+                            property bool folderItem: ListItemData.type == "folder"
+                            property variant folderGuilds: folderItem ? ListItemData.guilds : []
+
+                            topMargin: ui.du(1)
+                            bottomMargin: ui.du(1)
+
+                            background: selectedItem ? Color.create("#5865F2") : (folderItem ? Color.create("#2B2D31") : Color.create("#333333"))
+
+                            layout: DockLayout {}
+
+                            function requestIcon() {
+                                if (lastIconRequestId == ListItemData.id) {
+                                    return;
+                                }
+                                if (ListItemData.type == "server" && ListItemData.icon === "" && ListItemData.iconHash !== "") {
+                                    lastIconRequestId = ListItemData.id;
+                                    ListItem.view.loadVisibleGuildIcon(ListItemData.id);
+                                } else if (ListItemData.type == "folder") {
+                                    var guilds = ListItemData.guilds;
+                                    if (!guilds) {
+                                        return;
+                                    }
+                                    for (var i = 0; i < guilds.length && i < 4; ++i) {
+                                        var guild = guilds[i];
+                                        if (guild.icon === "" && guild.iconHash !== "") {
+                                            ListItem.view.loadVisibleGuildIcon(guild.id);
+                                        }
+                                    }
+                                }
+                            }
+
+                            onCreationCompleted: {
+                                requestIcon();
+                            }
+
+                            ListItem.onDataChanged: {
+                                if (lastIconRequestId != ListItemData.id) {
+                                    requestIcon();
+                                }
+                            }
+
+                            Container {
+                                
                                 horizontalAlignment: HorizontalAlignment.Fill
                                 verticalAlignment: VerticalAlignment.Fill
                                 topPadding: ui.du(0.5)
@@ -332,7 +418,8 @@ Page {
                 ]
 
                 function itemType(data, indexPath) {
-                    return "";
+                    // The grid template is only for folders that have no preview image yet.
+                    return data.type == "folder" && data.icon === "" ? "folder" : "";
                 }
 
                 leftPadding: ui.du(1.0)
@@ -361,6 +448,10 @@ Page {
             var previousGuildId = mainPage.activeChatGuildId;
             var previousName = mainPage.activeChatChannelName;
             page.threadsAvailable = guildId !== "" && isThread !== true;
+            page.membersAvailable = guildId !== "";
+            if (isThread === true) {
+                chatController.markThreadChannel(channelId);
+            }
             chatController.openChannel(channelId, guildId, channelName);
             page.channelName = channelName;
             // The header label binds to channelName, so page.channelName above is enough.
@@ -373,9 +464,10 @@ Page {
             page.threadsRequested.connect(function () {
                 mainPage.openThreadList(channelId, guildId, page.channelName, false);
             });
-            settingsController.compactMessageEnabledChanged.connect(function (enabled) {
+            var applyCompact = function (enabled) {
                 page.compactMessageEnabled = enabled;
-            });
+            };
+            settingsController.compactMessageEnabledChanged.connect(applyCompact);
             page.channelMentionRequested.connect(function (mentionedChannelId, mentionedChannelName, isForum) {
                 // "#channel" mentions live in the same guild as the message. Forum/Media
                 // channels have no messages: open their thread list like ServerList does.
@@ -389,6 +481,7 @@ Page {
             // more) or via backRequested. ChatCard.handlePopped() is called from main.qml's
             // onPopTransitionEnded.
             page.closed.connect(function () {
+                settingsController.compactMessageEnabledChanged.disconnect(applyCompact);
                 // Tell the C++ side the user left the channel (ChatController::closeChannel()/
                 // AppStore::clearChannelSelection()), or later messages count as read live.
                 if (previousPage && !previousPage.closeHandled) {

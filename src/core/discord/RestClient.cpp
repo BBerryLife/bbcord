@@ -245,6 +245,8 @@ void DiscordRestClient::timerEvent(QTimerEvent *event) {
           m_requestType == MfaTotpRequest) {
         failWithMessage("Discord REST timeout");
       } else if (m_requestType == ChannelMessagesRequest ||
+                 m_requestType == ChannelPinsRequest ||
+                 m_requestType == ChannelHistoryRequest ||
                  m_requestType == SendMessageRequest ||
                  m_requestType == UploadMessageRequest ||
                  m_requestType == EditMessageRequest ||
@@ -492,6 +494,8 @@ void DiscordRestClient::processNextRequest() {
         m_requestType == MfaTotpRequest) {
       failWithMessage(message);
     } else if (m_requestType == ChannelMessagesRequest ||
+               m_requestType == ChannelPinsRequest ||
+               m_requestType == ChannelHistoryRequest ||
                m_requestType == SendMessageRequest ||
                m_requestType == UploadMessageRequest ||
                m_requestType == EditMessageRequest ||
@@ -666,6 +670,56 @@ void DiscordRestClient::handleEvent(struct mg_connection *connection, int event,
       }
 
       failChatRequest(dataErrorMessage("messages", status));
+      break;
+    }
+
+    if (m_requestType == ChannelHistoryRequest) {
+      if (status == 200) {
+        QString parseError;
+        QVariantList messages =
+            DiscordJsonParser::parseArray(body, &parseError);
+        if (!parseError.isEmpty()) {
+          failChatRequest(
+              QString("Discord REST JSON error: %1").arg(parseError));
+          break;
+        }
+        QString channelId = m_channelId;
+        QString cursor = m_beforeMessageId;
+        finishRequest(keepConnectionAlive);
+        emit channelHistoryLoaded(channelId, cursor, messages);
+        processNextRequest();
+        break;
+      }
+      failChatRequest(dataErrorMessage("history", status));
+      break;
+    }
+
+    if (m_requestType == ChannelPinsRequest) {
+      qDebug() << "[discord-rest] channel pins status" << status;
+      if (status == 200) {
+        QString parseError;
+        QVariantMap responseObject =
+            DiscordJsonParser::parseObject(body, &parseError);
+        if (!parseError.isEmpty()) {
+          failChatRequest(
+              QString("Discord REST JSON error: %1").arg(parseError));
+          break;
+        }
+
+        QVariantList items = responseObject.value("items").toList();
+        bool hasMore = responseObject.value("has_more").toBool();
+        QString channelId = m_channelId;
+        QString beforePinnedAt = m_beforeMessageId;
+        finishRequest(keepConnectionAlive);
+        emit channelPinsLoaded(channelId, beforePinnedAt, items, hasMore);
+        processNextRequest();
+        break;
+      }
+
+      // 403 here means "may not read this channel", not a bad token.
+      failChatRequest(status == 403
+                          ? QString("No permission to view pinned messages")
+                          : dataErrorMessage("pins", status));
       break;
     }
 
@@ -1246,6 +1300,13 @@ void DiscordRestClient::failWithMessage(const QString &message) {
     return;
   }
 
+  // A dropped connection while loading pins belongs to the pins panel, not to login.
+  if (m_requestType == ChannelPinsRequest ||
+      m_requestType == ChannelHistoryRequest) {
+    failChatRequest(message);
+    return;
+  }
+
   QString safeMessage = message.trimmed();
   if (safeMessage.isEmpty()) {
     safeMessage = "Discord REST error";
@@ -1294,6 +1355,10 @@ void DiscordRestClient::failChatRequest(const QString &message) {
   QString operation;
   if (m_requestType == ChannelMessagesRequest) {
     operation = "messages";
+  } else if (m_requestType == ChannelPinsRequest) {
+    operation = "pins";
+  } else if (m_requestType == ChannelHistoryRequest) {
+    operation = "history";
   } else if (m_requestType == SendMessageRequest ||
              m_requestType == UploadMessageRequest) {
     operation = "send";
