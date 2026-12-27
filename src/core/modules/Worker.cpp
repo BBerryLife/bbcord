@@ -105,6 +105,11 @@ void DiscordClient::initializeNetworkWorker() {
           this, SLOT(onChannelInfoLoadFailed(QString, QString)),
           Qt::QueuedConnection);
   connect(m_networkWorker,
+          SIGNAL(channelSearchLoaded(QString, QString, int, QVariantList, int)),
+          this,
+          SLOT(onChannelSearchLoaded(QString, QString, int, QVariantList, int)),
+          Qt::UniqueConnection);
+  connect(m_networkWorker,
           SIGNAL(channelPinsLoaded(QString, QString, QVariantList, bool)), this,
           SLOT(onChannelPinsLoaded(QString, QString, QVariantList, bool)),
           Qt::QueuedConnection);

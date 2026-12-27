@@ -1,15 +1,20 @@
 import bb.cascades 1.4
 import ".."
 
-// Pinned messages: the same bordered box as the channel menu, but large. Each pin is a square-cornered box holding an ordinary (read-only) message.
+// Pinned messages, or search results when searchMode is set: the same bordered box as the channel menu, but large. Each pin is a square-cornered box holding an ordinary (read-only) message.
 Dialog {
     id: panel
 
     property int topInset: ui.du(12)
+    property bool searchMode: false
     // Sized from the screen's short side: centred on square screens, and the same size
     // (anchored under the header) on tall ones. The list scrolls.
     property int boxHeight: ui.du(64)
     signal jumpRequested(string messageId)
+
+    function focusSearch() {
+        searchField.requestFocus();
+    }
     signal imageRequested(string url, int imageWidth, int imageHeight)
     signal channelRequested(string channelId, string channelName, bool isForum)
 
@@ -70,13 +75,31 @@ Dialog {
                     rightPadding: ui.du(1.5)
 
                     ImageView {
-                        imageSource: "asset:///images/icons/ic_pin.png"
+                        imageSource: panel.searchMode ? "asset:///images/icons/action_icon_search.png" : "asset:///images/icons/ic_pin.png"
                         preferredWidth: ui.du(6.0)
                         preferredHeight: ui.du(6.0)
                         minWidth: ui.du(6.0)
                         verticalAlignment: VerticalAlignment.Center
                     }
+                    TextField {
+                        id: searchField
+                        visible: panel.searchMode
+                        hintText: qsTr("Search this channel, then press Enter")
+                        leftMargin: ui.du(1.0)
+                        verticalAlignment: VerticalAlignment.Center
+                        layoutProperties: StackLayoutProperties {
+                            spaceQuota: 1.0
+                        }
+                        input {
+                            submitKey: SubmitKey.Search
+                            onSubmitted: {
+                                chatController.searchMessages(searchField.text);
+                                pinList.requestFocus();
+                            }
+                        }
+                    }
                     Label {
+                        visible: ! panel.searchMode
                         text: qsTr("Pinned Messages")
                         leftMargin: ui.du(1.0)
                         verticalAlignment: VerticalAlignment.Center
@@ -103,15 +126,15 @@ Dialog {
                 }
 
                 ActivityIndicator {
-                    visible: chatController.pinsLoading
-                    running: chatController.pinsLoading
+                    visible: panel.searchMode ? chatController.searchLoading : chatController.pinsLoading
+                    running: visible
                     horizontalAlignment: HorizontalAlignment.Center
                     preferredHeight: ui.du(7)
                 }
 
                 Label {
-                    visible: chatController.pinsStatus !== ""
-                    text: chatController.pinsStatus
+                    visible: text !== ""
+                    text: panel.searchMode ? chatController.searchStatus : chatController.pinsStatus
                     multiline: true
                     horizontalAlignment: HorizontalAlignment.Center
                     textStyle.fontSize: FontSize.Small
@@ -124,7 +147,7 @@ Dialog {
                     layoutProperties: StackLayoutProperties {
                         spaceQuota: 1.0
                     }
-                    dataModel: chatController.pinnedDataModel
+                    dataModel: panel.searchMode ? chatController.searchDataModel : chatController.pinnedDataModel
                     // MessageBubble defaults to a full-screen width, so each row is told the
                     // real one (list width minus the box's padding and border).
                     property int bubbleWidth: ui.du(60)
@@ -256,11 +279,15 @@ Dialog {
                 }
 
                 Button {
-                    visible: chatController.pinsHasMore && ! chatController.pinsLoading
+                    visible: panel.searchMode ? (chatController.searchHasMore && ! chatController.searchLoading) : (chatController.pinsHasMore && ! chatController.pinsLoading)
                     text: qsTr("Load more")
                     horizontalAlignment: HorizontalAlignment.Center
                     onClicked: {
-                        chatController.requestMorePins();
+                        if (panel.searchMode) {
+                            chatController.requestMoreSearchResults();
+                        } else {
+                            chatController.requestMorePins();
+                        }
                     }
                 }
             }

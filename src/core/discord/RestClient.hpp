@@ -25,6 +25,7 @@ enum RequestType {
   ThreadSearchRequest,
   ChannelMessagesRequest,
   ChannelPinsRequest,
+  ChannelSearchRequest,
   ChannelHistoryRequest,
   ChannelInfoRequest,
   SendMessageRequest,
@@ -112,6 +113,10 @@ public:
   // GET /channels/{id}/messages/pins: newest pin first, 25 per page. beforePinnedAt (empty =
   // first page) is the "pinned_at" of the oldest pin already loaded, not a message id.
   // Failures arrive through chatRequestFailed() with operation "pins".
+  // Message search limited to one channel or thread. guildId empty = DM. 25 per page.
+  void fetchChannelSearch(const QString &token, const QString &guildId,
+                          const QString &channelId, const QString &query,
+                          int offset);
   void fetchChannelPins(const QString &token, const QString &channelId,
                         const QString &beforePinnedAt);
   // One page of history around/before/after a message. cursor is "around:<id>",
@@ -186,6 +191,9 @@ Q_SIGNALS:
   void channelPinsLoaded(const QString &channelId,
                          const QString &beforePinnedAt,
                          const QVariantList &items, bool hasMore);
+  void channelSearchLoaded(const QString &channelId, const QString &query,
+                           int offset, const QVariantList &messages,
+                           int totalResults);
   void channelHistoryLoaded(const QString &channelId, const QString &cursor,
                             const QVariantList &messages);
   void channelMessageSent(const QString &channelId, const QString &nonce,

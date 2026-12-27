@@ -29,6 +29,7 @@
 #include "ui/MainPageController.hpp"
 #include "ui/MemberListController.hpp"
 #include "ui/ServerListController.hpp"
+#include "ui/SecurityCodesController.hpp"
 #include "ui/SettingsController.hpp"
 
 #include <bb/ApplicationInfo>
@@ -151,6 +152,7 @@ void ApplicationUI::initFullUI() {
   qml->setContextProperty("memberListController", m_memberListController);
   qml->setContextProperty("serverListController", m_serverListController);
   qml->setContextProperty("settingsController", m_settingsController);
+  qml->setContextProperty("securityCodes", new SecurityCodesController(this));
   qml->setContextProperty("aboutController", m_aboutController);
   qml->setContextProperty("applicationInfo", new bb::ApplicationInfo(this));
   qml->setContextProperty("applicationUI", this);

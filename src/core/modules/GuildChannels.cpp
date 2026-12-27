@@ -190,6 +190,7 @@ void DiscordClient::selectChannel(const QString &channelId) {
 }
 
 void DiscordClient::setHeadlessMode(bool headless) {
+  m_headless = headless;
   if (m_avatarManager != 0) {
     m_avatarManager->setEnabled(!headless);
   }

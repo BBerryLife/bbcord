@@ -30,10 +30,9 @@ Page {
     // False for DMs: the member list only exists for server channels.
     property bool membersAvailable: false
     property bool newerScrollReady: false
-    // In-chat search (header turns into a search bar). Ids newest first.
-    property bool searchVisible: false
-    property variant searchMatches: []
-    property int searchMatchPos: -1
+    property variant searchPanelRef: null
+    property variant emojiPanelRef: null
+    property bool emojiPanelOpen: false
     property variant channelMenuRef: null
     property variant pinsPanelRef: null
     // Side of the square header buttons; follows the real title bar height.
@@ -58,8 +57,7 @@ Page {
     actionBarVisibility: ChromeVisibility.Hidden
 
     // Native TitleBar in free-form mode: the channel header lives in it. Left: "#" + channel
-    // name. Right: threads, notifications, pin, menu (bell: icon only for now). The header
-    // turns into the search bar while searching. A free-form title bar has
+    // name. Right: threads, notifications, pin, menu. A free-form title bar has
     // no back button: swipe the page away to close it.
     titleBar: TitleBar {
         id: titleBar
@@ -90,7 +88,6 @@ Page {
                 ]
 
                 Container {
-                    visible: !chatPage.searchVisible
                     layoutProperties: StackLayoutProperties {
                         spaceQuota: 1.0
                     }
@@ -125,7 +122,7 @@ Page {
 
                 ImageButton {
                     id: threadsButton
-                    visible: chatPage.threadsAvailable && !chatPage.searchVisible
+                    visible: chatPage.threadsAvailable
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.threadsIconSize
                     preferredHeight: chatPage.threadsIconSize
@@ -140,7 +137,6 @@ Page {
 
                 ImageButton {
                     id: notificationsButton
-                    visible: !chatPage.searchVisible
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.headerIconSize
                     preferredHeight: chatPage.headerIconSize
@@ -156,7 +152,6 @@ Page {
 
                 ImageButton {
                     id: pinButton
-                    visible: !chatPage.searchVisible
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.headerIconSize
                     preferredHeight: chatPage.headerIconSize
@@ -171,7 +166,6 @@ Page {
 
                 ImageButton {
                     id: menuButton
-                    visible: !chatPage.searchVisible
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.headerIconSize
                     preferredHeight: chatPage.headerIconSize
@@ -184,57 +178,6 @@ Page {
                     }
                 }
 
-                TextField {
-                    id: searchField
-                    visible: chatPage.searchVisible
-                    hintText: qsTr("Search in this chat...")
-                    verticalAlignment: VerticalAlignment.Center
-                    layoutProperties: StackLayoutProperties {
-                        spaceQuota: 1.0
-                    }
-                    onTextChanging: {
-                        chatPage.updateSearch(text);
-                    }
-                }
-                Label {
-                    visible: chatPage.searchVisible
-                    text: chatPage.searchMatches.length > 0
-                        ? (chatPage.searchMatchPos + 1) + "/" + chatPage.searchMatches.length
-                        : (searchField.text.length > 0 ? "0/0" : "")
-                    verticalAlignment: VerticalAlignment.Center
-                    textStyle.fontSize: FontSize.Small
-                    textStyle.color: Color.create("#B5BAC1")
-                }
-                // Up = older match, down = newer match.
-                Button {
-                    visible: chatPage.searchVisible
-                    text: "\u25B2"
-                    preferredWidth: ui.du(7.0)
-                    verticalAlignment: VerticalAlignment.Center
-                    enabled: chatPage.searchMatches.length > 0
-                    onClicked: {
-                        chatPage.gotoSearchMatch(1);
-                    }
-                }
-                Button {
-                    visible: chatPage.searchVisible
-                    text: "\u25BC"
-                    preferredWidth: ui.du(7.0)
-                    verticalAlignment: VerticalAlignment.Center
-                    enabled: chatPage.searchMatches.length > 0
-                    onClicked: {
-                        chatPage.gotoSearchMatch(-1);
-                    }
-                }
-                Button {
-                    visible: chatPage.searchVisible
-                    text: qsTr("Cancel")
-                    preferredWidth: ui.du(12.0)
-                    verticalAlignment: VerticalAlignment.Center
-                    onClicked: {
-                        chatPage.closeSearch();
-                    }
-                }
             }
         }
     }
@@ -250,6 +193,9 @@ Page {
 
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment: VerticalAlignment.Fill
+            layoutProperties: StackLayoutProperties {
+                spaceQuota: 1.0
+            }
 
             layout: DockLayout {}
 
@@ -805,6 +751,13 @@ Page {
                     horizontalAlignment: HorizontalAlignment.Fill
                     verticalAlignment: VerticalAlignment.Center
 
+                    // Typing again brings the keyboard back in place of the panel.
+                    onFocusedChanged: {
+                        if (focused && chatPage.emojiPanelOpen) {
+                            chatPage.setEmojiPanel(false);
+                        }
+                    }
+
                     input {
                         submitKey: SubmitKey.Send
 
@@ -825,19 +778,19 @@ Page {
                     }
                 }
 
-                // Emoticon button, left of Send. Placeholder: the emoji picker comes later.
+                // Emoticon button, left of Send: swaps the keyboard for the emoji panel.
                 ImageButton {
                     id: emoticonButton
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: ui.du(8.0)
                     preferredHeight: ui.du(8.0)
 
-                    defaultImageSource: "asset:///images/icons/ic_emoticon_enabled_white.png"
-                    pressedImageSource: "asset:///images/icons/ic_emoticon_enabled_white.png"
-                    disabledImageSource: "asset:///images/icons/ic_emoticon_enabled_white.png"
+                    defaultImageSource: chatPage.emojiPanelOpen ? "asset:///images/icons/ic_keyboard_enabled.png" : "asset:///images/icons/ic_emoticon_enabled_white.png"
+                    pressedImageSource: chatPage.emojiPanelOpen ? "asset:///images/icons/ic_keyboard_enabled.png" : "asset:///images/icons/ic_emoticon_enabled_white.png"
+                    disabledImageSource: chatPage.emojiPanelOpen ? "asset:///images/icons/ic_keyboard_enabled.png" : "asset:///images/icons/ic_emoticon_enabled_white.png"
 
                     onClicked: {
-                        // TODO: emoji picker (later).
+                        chatPage.setEmojiPanel(! chatPage.emojiPanelOpen);
                     }
                 }
 
@@ -889,6 +842,14 @@ Page {
                     }
                     verticalAlignment: VerticalAlignment.Center
                 }
+            }
+
+            // The emoji panel is added here, below the input bar, which it pushes up.
+            Container {
+                id: emojiSlot
+                visible: chatPage.emojiPanelOpen
+                horizontalAlignment: HorizontalAlignment.Fill
+                topMargin: ui.du(1.0)
             }
         }
     }
@@ -949,6 +910,10 @@ Page {
             }
         },
         ComponentDefinition {
+            id: emojiPanelDefinition
+            source: "asset:///components/EmojiPanel.qml"
+        },
+        ComponentDefinition {
             id: pinsPanelDefinition
             PinnedPanel {
             }
@@ -963,8 +928,7 @@ Page {
                 chatPage.memberListRequested();
             });
             menu.searchPicked.connect(function () {
-                chatPage.searchVisible = true;
-                searchField.requestFocus();
+                chatPage.openSearch();
             });
             channelMenuRef = menu;
         }
@@ -998,29 +962,46 @@ Page {
         panel.open();
     }
 
-    function updateSearch(text) {
-        searchMatches = chatController.searchLoadedMessages(text);
-        searchMatchPos = -1;
-        if (searchMatches.length > 0) {
-            gotoSearchMatch(1);
+    function setEmojiPanel(open) {
+        if (open) {
+            var panel = emojiPanelRef;
+            if (!panel) {
+                panel = emojiPanelDefinition.createObject();
+                panel.emojiPicked.connect(function (text) {
+                    inputMessage.editor.insertPlainText(text);
+                    chatPage.hasComposedText = inputMessage.text.length > 0;
+                });
+                emojiSlot.add(panel);
+                emojiPanelRef = panel;
+            }
+            panel.refresh();
+            inputMessage.loseFocus();
         }
+        chatPage.emojiPanelOpen = open;
     }
 
-    // step +1 = older, -1 = newer; wraps around.
-    function gotoSearchMatch(step) {
-        var count = searchMatches.length;
-        if (count <= 0) {
-            return;
+    function openSearch() {
+        var panel = searchPanelRef;
+        if (!panel) {
+            panel = pinsPanelDefinition.createObject();
+            panel.searchMode = true;
+            panel.jumpRequested.connect(function (messageId) {
+                searchPanelRef.close();
+                chatController.jumpToMessage(messageId);
+            });
+            panel.imageRequested.connect(function (url, imageWidth, imageHeight) {
+                searchPanelRef.close();
+                chatPage.openImagePreview(url, imageWidth, imageHeight);
+            });
+            panel.channelRequested.connect(function (channelId, channelName, isForum) {
+                searchPanelRef.close();
+                chatPage.channelMentionRequested(channelId, channelName, isForum);
+            });
+            searchPanelRef = panel;
         }
-        searchMatchPos = (searchMatchPos + step + count) % count;
-        scrollToMessage(searchMatches[searchMatchPos]);
-    }
-
-    function closeSearch() {
-        searchVisible = false;
-        searchField.text = "";
-        searchMatches = [];
-        searchMatchPos = -1;
+        panel.topInset = chatPage.headerButtonSize + ui.du(3.0);
+        panel.open();
+        panel.focusSearch();
     }
 
     function setReply(messageId, author, message) {
@@ -1132,7 +1113,6 @@ Page {
         // different message in the new channel.
         highlightedMessageId = "";
         channelNotificationsOn = chatController.channelNotificationsEnabled(chatController.currentChannelId);
-        closeSearch();
     }
 
     function deactivatePage() {
@@ -1147,6 +1127,7 @@ Page {
             return;
         }
         closeHandled = true;
+        setEmojiPanel(false);
         disconnectSignals();
         deactivatePage();
         closed();

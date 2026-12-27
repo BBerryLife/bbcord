@@ -51,6 +51,10 @@ DiscordNetworkWorker::DiscordNetworkWorker(QObject *parent)
           SIGNAL(channelMessagesLoaded(QString, QString, QVariantList)), this,
           SIGNAL(channelMessagesLoaded(QString, QString, QVariantList)));
   connect(&m_chatReadClient,
+          SIGNAL(channelSearchLoaded(QString, QString, int, QVariantList, int)),
+          this,
+          SIGNAL(channelSearchLoaded(QString, QString, int, QVariantList, int)));
+  connect(&m_chatReadClient,
           SIGNAL(channelPinsLoaded(QString, QString, QVariantList, bool)), this,
           SIGNAL(channelPinsLoaded(QString, QString, QVariantList, bool)));
   connect(&m_chatReadClient,
@@ -254,6 +258,21 @@ void DiscordNetworkWorker::fetchChannelMessages(
   m_chatReadClient.removeQueuedChannelMessageRequestsExcept(channelId);
   m_chatReadClient.fetchChannelMessages(token, channelId, limit,
                                         beforeMessageId);
+}
+
+void DiscordNetworkWorker::fetchChannelSearch(const QString &token,
+                                              const QString &guildId,
+                                              const QString &channelId,
+                                              const QString &query,
+                                              int offset) {
+  if (QThread::currentThread() != thread()) {
+    QMetaObject::invokeMethod(
+        this, "fetchChannelSearch", Qt::QueuedConnection,
+        Q_ARG(QString, token), Q_ARG(QString, guildId),
+        Q_ARG(QString, channelId), Q_ARG(QString, query), Q_ARG(int, offset));
+    return;
+  }
+  m_chatReadClient.fetchChannelSearch(token, guildId, channelId, query, offset);
 }
 
 void DiscordNetworkWorker::fetchChannelPins(const QString &token,

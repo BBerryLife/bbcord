@@ -246,6 +246,7 @@ void DiscordRestClient::timerEvent(QTimerEvent *event) {
         failWithMessage("Discord REST timeout");
       } else if (m_requestType == ChannelMessagesRequest ||
                  m_requestType == ChannelPinsRequest ||
+                 m_requestType == ChannelSearchRequest ||
                  m_requestType == ChannelHistoryRequest ||
                  m_requestType == SendMessageRequest ||
                  m_requestType == UploadMessageRequest ||
@@ -495,6 +496,7 @@ void DiscordRestClient::processNextRequest() {
       failWithMessage(message);
     } else if (m_requestType == ChannelMessagesRequest ||
                m_requestType == ChannelPinsRequest ||
+               m_requestType == ChannelSearchRequest ||
                m_requestType == ChannelHistoryRequest ||
                m_requestType == SendMessageRequest ||
                m_requestType == UploadMessageRequest ||
@@ -691,6 +693,71 @@ void DiscordRestClient::handleEvent(struct mg_connection *connection, int event,
         break;
       }
       failChatRequest(dataErrorMessage("history", status));
+      break;
+    }
+
+    if (m_requestType == ChannelSearchRequest) {
+      qDebug() << "[discord-rest] message search status" << status;
+      if ((status == 202 || status == 429) && m_rateLimitRetriesLeft > 0) {
+        // 202 = Discord is still indexing the channel.
+        QString indexParseError;
+        QVariantMap indexBody =
+            DiscordJsonParser::parseObject(body, &indexParseError);
+        double retryAfterSec =
+            indexParseError.isEmpty()
+                ? indexBody.value("retry_after").toDouble()
+                : 0.0;
+        int waitMs = retryAfterSec > 0.0
+                         ? static_cast<int>(retryAfterSec * 1000.0) + 100
+                         : 2000;
+        if (waitMs <= 8000) {
+          --m_rateLimitRetriesLeft;
+          requeueCurrentRequestForRetry();
+          finishRequest(keepConnectionAlive);
+          QTimer::singleShot(waitMs, this, SLOT(resumeQueue()));
+          break;
+        }
+      }
+      if (status == 200) {
+        QString parseError;
+        QVariantMap responseObject =
+            DiscordJsonParser::parseObject(body, &parseError);
+        if (!parseError.isEmpty()) {
+          failChatRequest(
+              QString("Discord REST JSON error: %1").arg(parseError));
+          break;
+        }
+
+        // "messages" is a list of groups; take the matching message of each.
+        QVariantList hits;
+        QVariantList groups = responseObject.value("messages").toList();
+        for (int i = 0; i < groups.size(); ++i) {
+          if (groups.at(i).type() != QVariant::List) {
+            hits.append(groups.at(i));
+            continue;
+          }
+          QVariantList group = groups.at(i).toList();
+          for (int j = 0; j < group.size(); ++j) {
+            if (group.size() == 1 || group.at(j).toMap().value("hit").toBool()) {
+              hits.append(group.at(j));
+              break;
+            }
+          }
+        }
+        int totalResults = responseObject.value("total_results").toInt();
+        QString channelId = m_channelId;
+        QString query = m_beforeMessageId;
+        int offset = m_threadOffset;
+        finishRequest(keepConnectionAlive);
+        emit channelSearchLoaded(channelId, query, offset, hits, totalResults);
+        processNextRequest();
+        break;
+      }
+
+      failChatRequest(status == 202
+                          ? QString("Discord is still indexing this channel. "
+                                    "Try again in a moment.")
+                          : QString("Search failed (HTTP %1)").arg(status));
       break;
     }
 
@@ -1357,6 +1424,8 @@ void DiscordRestClient::failChatRequest(const QString &message) {
     operation = "messages";
   } else if (m_requestType == ChannelPinsRequest) {
     operation = "pins";
+  } else if (m_requestType == ChannelSearchRequest) {
+    operation = "search";
   } else if (m_requestType == ChannelHistoryRequest) {
     operation = "history";
   } else if (m_requestType == SendMessageRequest ||

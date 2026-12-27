@@ -9,6 +9,7 @@
 #include "core/client/GatewayHandler.hpp"
 #include "core/discord/Gateway.hpp"
 
+#include <sys/resource.h>
 #include <bb/system/InvokeManager>
 #include <bb/system/InvokeRequest>
 
@@ -33,6 +34,8 @@ static const int RETRY_MAX_MS = 300000;
 // Notifications do not need sub-second latency.
 static const int SERVICE_POLL_MS = 250;
 static const int RECENT_IDS_MAX = 64;
+// Anything from here up means the 128 MiB class is active (stock is 30 MiB or less).
+static const rlim_t XLARGE_HEAP_MIN = 64 * 1024 * 1024;
 
 // Markers in the app data folder guard against an out-of-memory crash loop: the "inflight"
 // file exists while an IDENTIFY fallback is running; if the service finds it at startup the
@@ -103,6 +106,13 @@ ServiceController::ServiceController(QObject *parent)
     m_heartbeatTimer->start();
 
     qDebug() << "[Service] started";
+    // With _sys_headless_xlarge in effect there is room for an IDENTIFY, so a "crashed" marker
+    // left over from a run under the small heap must not keep the fallback disabled.
+    struct rlimit dataLimit;
+    if (::getrlimit(RLIMIT_DATA, &dataLimit) == 0 && dataLimit.rlim_cur >= XLARGE_HEAP_MIN) {
+        QFile::remove(identifyCrashedPath());
+        qDebug() << "[Service] large headless heap available";
+    }
     // Not immediately: at boot the UI may be starting too.
     QTimer::singleShot(1500, this, SLOT(evaluate()));
 }

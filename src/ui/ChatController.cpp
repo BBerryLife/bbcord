@@ -105,7 +105,12 @@ ChatController::ChatController(DiscordClient *client, AppStore *store,
       m_chatDataModel(new bb::cascades::ArrayDataModel(this)),
       m_pendingAttachmentsModel(new bb::cascades::ArrayDataModel(this)),
       m_pinnedDataModel(new bb::cascades::ArrayDataModel(this)),
-      m_pinsLoading(false), m_pinsHasMore(false), m_viewingHistory(false),
+      m_emojiTabsModel(new bb::cascades::ArrayDataModel(this)),
+      m_emojiGridModel(new bb::cascades::ArrayDataModel(this)),
+      m_pinsLoading(false), m_pinsHasMore(false),
+      m_searchDataModel(new bb::cascades::ArrayDataModel(this)),
+      m_searchLoading(false), m_searchHasMore(false), m_searchOffset(0),
+      m_viewingHistory(false),
       m_historyLoading(false), m_historyHasOlder(false),
       m_historyHasNewer(false),
       m_imageThread(0), m_imageWorker(0), m_pendingAttachmentIsImage(false),
@@ -131,6 +136,15 @@ ChatController::ChatController(DiscordClient *client, AppStore *store,
                                      QString)));
     connect(m_client, SIGNAL(channelPinsFailed(QString, QString)), this,
             SLOT(onChannelPinsFailed(QString, QString)));
+    connect(this, SIGNAL(searchRequested(QString, QString, QString, int)),
+            m_client,
+            SLOT(searchChatMessages(QString, QString, QString, int)));
+    connect(m_client,
+            SIGNAL(chatSearchLoaded(QString, QString, int, QVariantList, int)),
+            this,
+            SLOT(onChatSearchLoaded(QString, QString, int, QVariantList, int)));
+    connect(m_client, SIGNAL(chatSearchFailed(QString, QString)), this,
+            SLOT(onChatSearchFailed(QString, QString)));
     connect(this, SIGNAL(historyRequested(QString, QString)), m_client,
             SLOT(loadChannelHistory(QString, QString)));
     connect(m_client,
@@ -251,6 +265,7 @@ void ChatController::openChannel(const QString &channelId,
   if (changed) {
     clearTypers();
     clearPins();
+    clearSearch();
     resetHistory();
     rebuildChatDataModel();
     emit currentChannelChanged();
@@ -353,27 +368,262 @@ void ChatController::onChannelPinsFailed(const QString &channelId,
   emit pinsStateChanged();
 }
 
-QStringList ChatController::searchLoadedMessages(const QString &text) const {
-  QStringList ids;
-  QString needle = text.trimmed();
-  if (needle.isEmpty()) {
-    return ids;
-  }
+bb::cascades::DataModel *ChatController::searchDataModel() const {
+  return m_searchDataModel;
+}
 
-  for (int i = m_chatDataModel->size() - 1; i >= 0; --i) {
-    QVariantMap message = m_chatDataModel->value(i).toMap();
-    bool found = message.value("message").toString().contains(
-        needle, Qt::CaseInsensitive);
-    QVariantList attachments = message.value("attachments").toList();
-    for (int j = 0; !found && j < attachments.size(); ++j) {
-      found = attachments.at(j).toMap().value("name").toString().contains(
-          needle, Qt::CaseInsensitive);
+void ChatController::clearSearch() {
+  m_searchDataModel->clear();
+  m_searchLoading = false;
+  m_searchHasMore = false;
+  m_searchStatus.clear();
+  m_searchQuery.clear();
+  m_searchOffset = 0;
+  emit searchStateChanged();
+}
+
+void ChatController::searchMessages(const QString &query) {
+  QString trimmed = query.trimmed();
+  if (m_currentChannelId.isEmpty() || trimmed.isEmpty()) {
+    return;
+  }
+  clearSearch();
+  m_searchQuery = trimmed;
+  sendSearchRequest(0);
+}
+
+void ChatController::requestMoreSearchResults() {
+  if (m_searchLoading || !m_searchHasMore || m_searchQuery.isEmpty()) {
+    return;
+  }
+  sendSearchRequest(m_searchOffset + 25);
+}
+
+void ChatController::sendSearchRequest(int offset) {
+  m_searchOffset = offset;
+  m_searchLoading = true;
+  m_searchStatus.clear();
+  emit searchStateChanged();
+  emit searchRequested(m_currentGuildId, m_currentChannelId, m_searchQuery,
+                       offset);
+}
+
+void ChatController::onChatSearchLoaded(const QString &channelId,
+                                        const QString &query, int offset,
+                                        const QVariantList &messages,
+                                        int totalResults) {
+  // A late answer for another channel, query or page.
+  if (!m_searchLoading || channelId != m_currentChannelId ||
+      query != m_searchQuery || offset != m_searchOffset) {
+    return;
+  }
+  for (int i = 0; i < messages.size(); ++i) {
+    m_searchDataModel->append(
+        prepareMessageForModel(messages.at(i).toMap()));
+  }
+  m_searchLoading = false;
+  // Discord refuses offsets above 9975.
+  m_searchHasMore = offset + 25 < totalResults && offset + 25 <= 9975;
+  m_searchStatus = m_searchDataModel->size() == 0
+                       ? tr("No messages found.")
+                       : tr("%1 results").arg(totalResults);
+  emit searchStateChanged();
+}
+
+void ChatController::onChatSearchFailed(const QString &channelId,
+                                        const QString &message) {
+  if (!m_searchLoading || channelId != m_currentChannelId) {
+    return;
+  }
+  m_searchLoading = false;
+  m_searchStatus = message;
+  emit searchStateChanged();
+}
+
+bb::cascades::DataModel *ChatController::emojiTabsModel() const {
+  return m_emojiTabsModel;
+}
+
+bb::cascades::DataModel *ChatController::emojiGridModel() const {
+  return m_emojiGridModel;
+}
+
+// Discord's rules: without Nitro only the current server's still emoji; with Nitro
+// everything, animated included, anywhere. Role-locked emoji need one of the roles.
+QVariantList ChatController::usableEmojis(const QString &guildId) const {
+  QVariantList usable;
+  if (!m_client || !m_store || guildId.isEmpty()) {
+    return usable;
+  }
+  bool nitro = m_client->premiumType() > 0;
+  if (!nitro && guildId != m_currentGuildId) {
+    return usable;
+  }
+  QStringList myRoles = m_store->currentUserRoleIdsForGuild(guildId);
+  QVariantList all = m_client->guildEmojis().value(guildId).toList();
+  for (int i = 0; i < all.size(); ++i) {
+    QVariantMap emoji = all.at(i).toMap();
+    if (!nitro && emoji.value("animated").toBool()) {
+      continue;
     }
-    if (found) {
-      ids.append(message.value("id").toString());
+    QStringList roles = emoji.value("roles").toStringList();
+    bool allowed = roles.isEmpty();
+    for (int j = 0; !allowed && j < roles.size(); ++j) {
+      allowed = myRoles.contains(roles.at(j));
+    }
+    if (allowed) {
+      usable.append(emoji);
     }
   }
-  return ids;
+  return usable;
+}
+
+void ChatController::prepareEmojiPanel() {
+  m_emojiTabsModel->clear();
+  if (!m_store) {
+    return;
+  }
+  QVariantMap systemTab;
+  systemTab["guildId"] = QString();
+  systemTab["icon"] = QString();
+  systemTab["label"] = QString::fromUtf8("\xf0\x9f\x98\x80");
+  m_emojiTabsModel->append(systemTab);
+
+  // Server list order, with the current server first.
+  QVariantList guilds = m_store->guilds();
+  bool currentStillUsable = m_emojiGuildId.isEmpty();
+  int insertCurrentAt = 1;
+  for (int i = 0; i < guilds.size(); ++i) {
+    QVariantMap guild = guilds.at(i).toMap();
+    QString guildId = guild.value("id").toString();
+    if (usableEmojis(guildId).isEmpty()) {
+      continue;
+    }
+    QVariantMap tab;
+    tab["guildId"] = guildId;
+    tab["icon"] = guild.value("icon").toString();
+    tab["label"] = guild.value("initials").toString();
+    if (guildId == m_currentGuildId) {
+      m_emojiTabsModel->insert(insertCurrentAt, tab);
+    } else {
+      m_emojiTabsModel->append(tab);
+    }
+    if (guildId == m_emojiGuildId) {
+      currentStillUsable = true;
+    }
+  }
+  selectEmojiGuild(currentStillUsable ? m_emojiGuildId : QString());
+}
+
+void ChatController::selectEmojiGuild(const QString &guildId) {
+  m_emojiGuildId = guildId;
+  m_emojiQueue.clear();
+  m_emojiGridModel->clear();
+
+  QVariantList emojis = usableEmojis(guildId);
+  QVariantList items;
+  for (int i = 0; i < emojis.size(); ++i) {
+    QVariantMap emoji = emojis.at(i).toMap();
+    // Always the small still PNG, also for animated ones: cheap to load and draw.
+    QString url = QString("https://cdn.discordapp.com/emojis/%1.png?size=48")
+                      .arg(emoji.value("id").toString());
+    emoji["url"] = url;
+    emoji["image"] = cachedImageSource(url);
+    items.append(emoji);
+  }
+  m_emojiGridModel->append(items);
+
+  for (int i = 0; i < m_emojiTabsModel->size(); ++i) {
+    QVariantMap tab = m_emojiTabsModel->value(i).toMap();
+    bool selected = tab.value("guildId").toString() == guildId;
+    if (!tab.contains("selected") || tab.value("selected").toBool() != selected) {
+      tab["selected"] = selected;
+      m_emojiTabsModel->replace(i, tab);
+    }
+  }
+}
+
+void ChatController::loadEmojiImage(const QString &url) {
+  if (url.isEmpty() || m_emojiActive.contains(url)) {
+    return;
+  }
+  m_emojiQueue.removeAll(url);
+  m_emojiQueue.prepend(url);
+  // Cells scrolled far past are dropped; they ask again when shown.
+  while (m_emojiQueue.size() > 64) {
+    m_emojiQueue.removeLast();
+  }
+  pumpEmojiQueue();
+}
+
+void ChatController::pumpEmojiQueue() {
+  while (m_emojiActive.size() < 4 && !m_emojiQueue.isEmpty()) {
+    QString url = m_emojiQueue.takeFirst();
+    QString source = cachedImageSource(url);
+    if (!source.isEmpty()) {
+      onEmojiImageFinished(url, source);
+      continue;
+    }
+    m_emojiActive.insert(url);
+    requestCachedImage(url);
+  }
+}
+
+void ChatController::onEmojiImageFinished(const QString &url,
+                                          const QString &image) {
+  if (!url.startsWith("https://cdn.discordapp.com/emojis/") ||
+      !url.endsWith("?size=48")) {
+    return;
+  }
+  m_emojiActive.remove(url);
+  if (!image.isEmpty()) {
+    for (int i = 0; i < m_emojiGridModel->size(); ++i) {
+      QVariantMap item = m_emojiGridModel->value(i).toMap();
+      if (item.value("url").toString() == url) {
+        if (item.value("image").toString() != image) {
+          item["image"] = image;
+          m_emojiGridModel->replace(i, item);
+        }
+        break;
+      }
+    }
+  }
+  QMetaObject::invokeMethod(this, "pumpEmojiQueue", Qt::QueuedConnection);
+}
+
+QString ChatController::useCustomEmoji(const QString &id, const QString &name,
+                                       bool animated) {
+  QString token = QString(animated ? "<a:%1:%2>" : "<:%1:%2>").arg(name, id);
+  QString alias = QString(":%1:").arg(name);
+  // Two servers can use one name for different emoji.
+  for (int n = 2; m_pickedEmojis.contains(alias) &&
+                  m_pickedEmojis.value(alias) != token;
+       ++n) {
+    alias = QString(":%1~%2:").arg(name).arg(n);
+  }
+  m_pickedEmojis.insert(alias, token);
+  return alias;
+}
+
+QString ChatController::expandEmojis(const QString &content) const {
+  QString result = content;
+  QHash<QString, QString>::const_iterator it = m_pickedEmojis.constBegin();
+  for (; it != m_pickedEmojis.constEnd(); ++it) {
+    int pos = 0;
+    while ((pos = result.indexOf(it.key(), pos)) >= 0) {
+      // Leave a ":name:" that is already part of a "<:name:id>" token alone.
+      bool inToken =
+          (pos >= 1 && result.at(pos - 1) == '<') ||
+          (pos >= 2 && result.at(pos - 1) == 'a' && result.at(pos - 2) == '<');
+      if (inToken) {
+        pos += it.key().size();
+        continue;
+      }
+      result.replace(pos, it.key().size(), it.value());
+      pos += it.value().size();
+    }
+  }
+  return result;
 }
 
 void ChatController::resetHistory() {
@@ -701,7 +951,7 @@ QString ChatController::sendMessage(const QString &content,
                                     const QString &replyAuthor,
                                     const QString &replyMessage) {
   QString channelId = safeCurrentChannelId();
-  QString trimmedContent = content.trimmed();
+  QString trimmedContent = expandEmojis(content.trimmed());
   QStringList attachmentPaths = m_pendingAttachmentPaths;
   bool hasAttachment = !attachmentPaths.isEmpty();
   if (channelId.isEmpty() || (!hasAttachment && trimmedContent.isEmpty()) ||
@@ -937,7 +1187,7 @@ void ChatController::editMessage(const QString &messageId,
                                  const QString &content) {
   QString channelId = safeCurrentChannelId();
   QString safeMessageId = messageId.trimmed();
-  QString trimmedContent = content.trimmed();
+  QString trimmedContent = expandEmojis(content.trimmed());
   if (channelId.isEmpty() || safeMessageId.isEmpty() ||
       trimmedContent.isEmpty() || !m_store) {
     return;
@@ -1091,7 +1341,11 @@ void ChatController::cancelCachedImage(const QString &url) {
 void ChatController::clearMediaCacheState() {
   m_cachedAttachmentImages.clear();
   m_loadingAttachmentImages.clear();
+  m_emojiQueue.clear();
+  m_emojiActive.clear();
+  m_emojiGridModel->clear();
   clearPins();
+  clearSearch();
   rebuildChatDataModel();
 }
 
@@ -1382,16 +1636,20 @@ void ChatController::onAttachmentImageCached(const QString &url,
   m_loadingAttachmentImages.remove(url);
   QString source = filePreviewSource(path);
   m_cachedAttachmentImages.insert(url, source);
+  onEmojiImageFinished(url, source);
   updateAttachmentImageInModel(m_chatDataModel, url, source, false, false);
   updateAttachmentImageInModel(m_pinnedDataModel, url, source, false, false);
+  updateAttachmentImageInModel(m_searchDataModel, url, source, false, false);
   emit attachmentImageCached(url, source);
 }
 
 void ChatController::onAttachmentImageFailed(const QString &url) {
   qDebug() << "[image-cache] FAILED" << url;
   m_loadingAttachmentImages.remove(url);
+  onEmojiImageFinished(url, QString());
   updateAttachmentImageInModel(m_chatDataModel, url, QString(), false, true);
   updateAttachmentImageInModel(m_pinnedDataModel, url, QString(), false, true);
+  updateAttachmentImageInModel(m_searchDataModel, url, QString(), false, true);
   emit attachmentImageFailed(url);
 }
 

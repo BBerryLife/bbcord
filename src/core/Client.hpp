@@ -106,6 +106,10 @@ Q_SIGNALS:
                              const QVariantList &threads, bool hasMore);
   // One page of pinned messages, newest pin first, as chat message maps. oldestPinnedAt is
   // the cursor for the next page.
+  void chatSearchLoaded(const QString &channelId, const QString &query,
+                        int offset, const QVariantList &messages,
+                        int totalResults);
+  void chatSearchFailed(const QString &channelId, const QString &message);
   void channelPinsLoaded(const QString &channelId,
                          const QString &beforePinnedAt,
                          const QVariantList &messages, bool hasMore,
@@ -146,6 +150,9 @@ public Q_SLOTS:
   Q_INVOKABLE QString avatarSourceForUser(const QString &userId) const;
   Q_INVOKABLE void loadUserAvatar(const QString &userId,
                                   const QString &avatarHash);
+  Q_INVOKABLE void searchChatMessages(const QString &guildId,
+                                      const QString &channelId,
+                                      const QString &query, int offset);
   Q_INVOKABLE void loadChatPins(const QString &channelId,
                                 const QString &beforePinnedAt);
   Q_INVOKABLE void loadChannelHistory(const QString &channelId,
@@ -167,6 +174,10 @@ public Q_SLOTS:
   // Runs this client for the headless service: no avatar downloads, no bootstrap-cache
   // writes (those belong to the UI), Hub in service mode. Call before autoLogin().
   void setHeadlessMode(bool headless);
+  // Custom emoji per guild id, from READY. Each entry: id, name, animated, roles.
+  QVariantMap guildEmojis() const { return m_guildEmojis; }
+  // The account's "premium_type": 0 = no Nitro.
+  int premiumType() const { return m_premiumType; }
 
   // The headless service handled a Hub item action (HubShared::ACTION_MARK_READ /
   // ACTION_MARK_UNREAD / ACTION_DELETE) on this channel's item. Hub is already updated;
@@ -201,6 +212,9 @@ private Q_SLOTS:
                            const QString &channelName);
   void onChannelInfoLoadFailed(const QString &channelId,
                                const QString &message);
+  void onChannelSearchLoaded(const QString &channelId, const QString &query,
+                             int offset, const QVariantList &items,
+                             int totalResults);
   void onChannelPinsLoaded(const QString &channelId,
                            const QString &beforePinnedAt,
                            const QVariantList &items, bool hasMore);
@@ -392,6 +406,9 @@ private:
   bool &m_dmCacheSaveQueued;
   bool &m_bootstrapCacheLoaded;
   QString m_statusText;
+  QVariantMap m_guildEmojis;
+  int m_premiumType;
+  bool m_headless;
 };
 
 #endif /* CLIENT_HPP_ */

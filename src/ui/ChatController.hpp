@@ -52,6 +52,19 @@ class ChatController : public QObject {
   // Error or empty-list text for the pins panel; empty when there is nothing to say.
   Q_PROPERTY(QString pinsStatus READ pinsStatus NOTIFY pinsStateChanged)
 
+  // Results of the in-channel message search (server side), newest first.
+  Q_PROPERTY(bb::cascades::DataModel *searchDataModel READ searchDataModel
+                 CONSTANT)
+  Q_PROPERTY(bool searchLoading READ searchLoading NOTIFY searchStateChanged)
+  Q_PROPERTY(bool searchHasMore READ searchHasMore NOTIFY searchStateChanged)
+  Q_PROPERTY(QString searchStatus READ searchStatus NOTIFY searchStateChanged)
+
+  // Emoji panel: one tab per usable server, and the emoji of the selected one.
+  Q_PROPERTY(bb::cascades::DataModel *emojiTabsModel READ emojiTabsModel
+                 CONSTANT)
+  Q_PROPERTY(bb::cascades::DataModel *emojiGridModel READ emojiGridModel
+                 CONSTANT)
+
   // True while the list shows a window of older history (after a jump).
   Q_PROPERTY(bool viewingHistory READ viewingHistory NOTIFY historyChanged)
 
@@ -91,9 +104,26 @@ public:
   // Reloads the first page / appends the next one.
   Q_INVOKABLE void requestPins();
   Q_INVOKABLE void requestMorePins();
-  // Ids of the loaded messages whose text or attachment name contains `text`, newest
-  // first. Searches only what is already in the chat; nothing is sent to Discord.
-  Q_INVOKABLE QStringList searchLoadedMessages(const QString &text) const;
+  bb::cascades::DataModel *searchDataModel() const;
+  bool searchLoading() const { return m_searchLoading; }
+  bool searchHasMore() const { return m_searchHasMore; }
+  QString searchStatus() const { return m_searchStatus; }
+  // Searches the whole history of the open channel on Discord.
+  Q_INVOKABLE void searchMessages(const QString &query);
+  Q_INVOKABLE void requestMoreSearchResults();
+  Q_INVOKABLE void clearSearch();
+
+  bb::cascades::DataModel *emojiTabsModel() const;
+  bb::cascades::DataModel *emojiGridModel() const;
+  // Rebuilds the tabs for the open channel (call when the panel opens).
+  Q_INVOKABLE void prepareEmojiPanel();
+  // "" selects the built-in (system font) emoji.
+  Q_INVOKABLE void selectEmojiGuild(const QString &guildId);
+  // Queues one grid image; only a few download at a time.
+  Q_INVOKABLE void loadEmojiImage(const QString &url);
+  // Returns the ":name:" text to type; sending turns it into Discord's token.
+  Q_INVOKABLE QString useCustomEmoji(const QString &id, const QString &name,
+                                     bool animated);
 
   Q_INVOKABLE void openChannel(const QString &channelId, const QString &guildId,
                                const QString &channelName);
@@ -159,6 +189,9 @@ Q_SIGNALS:
                             const QStringList &attachmentPaths);
   void typingRequested(const QString &channelId);
   void pinsStateChanged();
+  void searchStateChanged();
+  void searchRequested(const QString &guildId, const QString &channelId,
+                       const QString &query, int offset);
   void historyChanged();
   void messageJumpReady(const QString &messageId);
   void historyRequested(const QString &channelId, const QString &cursor);
@@ -178,6 +211,11 @@ private Q_SLOTS:
                            const QVariantList &messages, bool hasMore,
                            const QString &oldestPinnedAt);
   void onChannelPinsFailed(const QString &channelId, const QString &message);
+  void onChatSearchLoaded(const QString &channelId, const QString &query,
+                          int offset, const QVariantList &messages,
+                          int totalResults);
+  void onChatSearchFailed(const QString &channelId, const QString &message);
+  void pumpEmojiQueue();
   void clearMediaCacheState();
   void ackCurrentChannel();
   void onTypingStarted(const QString &channelId, const QString &userId,
@@ -240,6 +278,10 @@ private:
                                     const QString &url, const QString &image,
                                     bool loading, bool failed);
   void clearPins();
+  void sendSearchRequest(int offset);
+  QVariantList usableEmojis(const QString &guildId) const;
+  QString expandEmojis(const QString &content) const;
+  void onEmojiImageFinished(const QString &url, const QString &image);
   void resetHistory();
   void sendHistoryRequest(const QString &cursor);
   void sendPinsRequest(const QString &beforePinnedAt);
@@ -249,6 +291,18 @@ private:
   bb::cascades::ArrayDataModel *m_chatDataModel;
   bb::cascades::ArrayDataModel *m_pendingAttachmentsModel;
   bb::cascades::ArrayDataModel *m_pinnedDataModel;
+  bb::cascades::ArrayDataModel *m_emojiTabsModel;
+  bb::cascades::ArrayDataModel *m_emojiGridModel;
+  QString m_emojiGuildId;
+  QStringList m_emojiQueue;     // waiting, most recently shown first
+  QSet<QString> m_emojiActive;  // being downloaded
+  QHash<QString, QString> m_pickedEmojis; // ":name:" -> "<:name:id>"
+  bb::cascades::ArrayDataModel *m_searchDataModel;
+  bool m_searchLoading;
+  bool m_searchHasMore;
+  QString m_searchStatus;
+  QString m_searchQuery;
+  int m_searchOffset; // offset of the last page requested
   bool m_pinsLoading;
   bool m_pinsHasMore;
   QString m_pinsStatus;

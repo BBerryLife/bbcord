@@ -4,67 +4,62 @@
 <context>
     <name>About</name>
     <message>
-        <location filename="../assets/About.qml" line="14"/>
+        <location filename="../assets/About.qml" line="12"/>
         <source>About BBCord</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="78"/>
+        <location filename="../assets/About.qml" line="76"/>
         <source>Released under GPL v3.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="92"/>
+        <location filename="../assets/About.qml" line="90"/>
         <source>Updates</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="156"/>
-        <source>Date:</source>
+        <location filename="../assets/About.qml" line="101"/>
+        <source>Check for updates</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="156"/>
-        <source>Size:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../assets/About.qml" line="194"/>
+        <location filename="../assets/About.qml" line="116"/>
         <source>Created by</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="209"/>
+        <location filename="../assets/About.qml" line="131"/>
         <source>Updated by</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="224"/>
+        <location filename="../assets/About.qml" line="146"/>
         <source>Thanks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="228"/>
+        <location filename="../assets/About.qml" line="150"/>
         <source>BlackBerry (RIM)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="229"/>
+        <location filename="../assets/About.qml" line="151"/>
         <source>For QNX and BlackBerry 10</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="284"/>
+        <location filename="../assets/About.qml" line="206"/>
         <source>Contributors</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="288"/>
+        <location filename="../assets/About.qml" line="210"/>
         <source>You</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="289"/>
+        <location filename="../assets/About.qml" line="211"/>
         <source>Still love and using BB10 right now :3</source>
         <translation type="unfinished"></translation>
     </message>
@@ -72,52 +67,8 @@
 <context>
     <name>AboutController</name>
     <message>
-        <location filename="../src/ui/AboutController.cpp" line="32"/>
-        <location filename="../src/ui/AboutController.cpp" line="77"/>
-        <source>Checking for update...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/ui/AboutController.cpp" line="88"/>
-        <source>Could not create update connection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/ui/AboutController.cpp" line="96"/>
-        <location filename="../src/ui/AboutController.cpp" line="118"/>
-        <location filename="../src/ui/AboutController.cpp" line="181"/>
-        <source>Unknown update check error</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/ui/AboutController.cpp" line="115"/>
-        <source>Update check timeout</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/ui/AboutController.cpp" line="166"/>
-        <source>Update connection error</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/ui/AboutController.cpp" line="226"/>
-        <location filename="../src/ui/AboutController.cpp" line="273"/>
-        <source>Yay! You are on latest version</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/ui/AboutController.cpp" line="234"/>
-        <source>Could not check for update</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/ui/AboutController.cpp" line="271"/>
-        <source>A new version is available: v%1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/ui/AboutController.cpp" line="277"/>
-        <source>Unknown update parse error</source>
+        <location filename="../src/ui/AboutController.cpp" line="41"/>
+        <source>Neither BlackBerry World nor Bar Installer could be opened.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -169,68 +120,62 @@
 <context>
     <name>ChatCard</name>
     <message>
-        <location filename="../assets/ChatCard.qml" line="513"/>
+        <location filename="../assets/ChatCard.qml" line="459"/>
         <source>Jump to latest</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="546"/>
+        <location filename="../assets/ChatCard.qml" line="492"/>
         <source>Loading more messages...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="627"/>
+        <location filename="../assets/ChatCard.qml" line="573"/>
         <source>Replying to </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="659"/>
+        <location filename="../assets/ChatCard.qml" line="605"/>
         <source>Attachments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="726"/>
+        <location filename="../assets/ChatCard.qml" line="672"/>
         <source>File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="801"/>
+        <location filename="../assets/ChatCard.qml" line="747"/>
         <source>Message </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="873"/>
+        <location filename="../assets/ChatCard.qml" line="826"/>
         <source>Editing message</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="908"/>
+        <location filename="../assets/ChatCard.qml" line="869"/>
         <source>First message in this DM</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="909"/>
+        <location filename="../assets/ChatCard.qml" line="870"/>
         <source>Discord&apos;s spam filter often flags a first DM sent from a third-party client, and the account can be restricted or banned. To be safe, send the first message from the official Discord app, then reply here. Send anyway?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="910"/>
+        <location filename="../assets/ChatCard.qml" line="871"/>
         <source>Send anyway</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="231"/>
-        <location filename="../assets/ChatCard.qml" line="911"/>
+        <location filename="../assets/ChatCard.qml" line="872"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="190"/>
-        <source>Search in this chat...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../assets/ChatCard.qml" line="933"/>
+        <location filename="../assets/ChatCard.qml" line="894"/>
         <source>Attach files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -238,53 +183,63 @@
 <context>
     <name>ChatController</name>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="341"/>
+        <location filename="../src/ui/ChatController.cpp" line="356"/>
         <source>This channel has no pinned messages.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="655"/>
-        <location filename="../src/ui/ChatController.cpp" line="2077"/>
+        <location filename="../src/ui/ChatController.cpp" line="428"/>
+        <source>No messages found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/ui/ChatController.cpp" line="429"/>
+        <source>%1 results</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/ui/ChatController.cpp" line="905"/>
+        <location filename="../src/ui/ChatController.cpp" line="2335"/>
         <source>Maximum 10 attachments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="825"/>
+        <location filename="../src/ui/ChatController.cpp" line="1075"/>
         <source>Someone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="878"/>
+        <location filename="../src/ui/ChatController.cpp" line="1128"/>
         <source>%1 is typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="880"/>
+        <location filename="../src/ui/ChatController.cpp" line="1130"/>
         <source>%1 and %2 are typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="882"/>
+        <location filename="../src/ui/ChatController.cpp" line="1132"/>
         <source>%1, %2, and %3 are typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="887"/>
+        <location filename="../src/ui/ChatController.cpp" line="1137"/>
         <source>Several people are typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="2062"/>
+        <location filename="../src/ui/ChatController.cpp" line="2320"/>
         <source>Attachment file not found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="2072"/>
+        <location filename="../src/ui/ChatController.cpp" line="2330"/>
         <source>Attachment is too large</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="2111"/>
+        <location filename="../src/ui/ChatController.cpp" line="2369"/>
         <source>%1 files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -528,13 +483,66 @@
 <context>
     <name>PinnedPanel</name>
     <message>
-        <location filename="../assets/components/PinnedPanel.qml" line="80"/>
+        <location filename="../assets/components/PinnedPanel.qml" line="87"/>
+        <source>Search this channel, then press Enter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/components/PinnedPanel.qml" line="103"/>
         <source>Pinned Messages</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/components/PinnedPanel.qml" line="260"/>
+        <location filename="../assets/components/PinnedPanel.qml" line="283"/>
         <source>Load more</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SecurityCodes</name>
+    <message>
+        <location filename="../assets/SecurityCodes.qml" line="14"/>
+        <source>Backup codes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/SecurityCodes.qml" line="31"/>
+        <source>Enter your Discord password. Discord will e-mail you a verification key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/SecurityCodes.qml" line="36"/>
+        <source>Password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/SecurityCodes.qml" line="43"/>
+        <source>Send e-mail</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/SecurityCodes.qml" line="53"/>
+        <source>Check your e-mail (and spam folder), then enter the key from Discord. Keep this screen open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/SecurityCodes.qml" line="58"/>
+        <source>Verification key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/SecurityCodes.qml" line="64"/>
+        <source>Show codes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/SecurityCodes.qml" line="71"/>
+        <source>Start over</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/SecurityCodes.qml" line="81"/>
+        <source>Write these down now. Each code works once. They are not saved on this device.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -562,159 +570,174 @@
     </message>
     <message>
         <location filename="../assets/Settings.qml" line="50"/>
-        <source>Storage</source>
+        <source>Account security</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../assets/Settings.qml" line="55"/>
-        <source>Cached media location</source>
+        <source>View backup codes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/Settings.qml" line="56"/>
+        <source>Show your two-factor backup codes. Needs your password and e-mail.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../assets/Settings.qml" line="61"/>
+        <source>Storage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/Settings.qml" line="66"/>
+        <source>Cached media location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/Settings.qml" line="72"/>
         <source>Used</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="67"/>
-        <location filename="../assets/Settings.qml" line="182"/>
+        <location filename="../assets/Settings.qml" line="78"/>
+        <location filename="../assets/Settings.qml" line="197"/>
         <source>Clear cache</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="68"/>
+        <location filename="../assets/Settings.qml" line="79"/>
         <source>Clear cached media such as avatars and attachments.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="159"/>
+        <location filename="../assets/Settings.qml" line="170"/>
         <source>Debug</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="164"/>
+        <location filename="../assets/Settings.qml" line="175"/>
         <source>Export log</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="165"/>
+        <location filename="../assets/Settings.qml" line="176"/>
         <source>Save the app log file, e.g. for bug reports.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="171"/>
+        <location filename="../assets/Settings.qml" line="182"/>
         <source>Log saved to </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="183"/>
+        <location filename="../assets/Settings.qml" line="198"/>
         <source>Clear cached media? This cannot be undone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="184"/>
+        <location filename="../assets/Settings.qml" line="199"/>
         <source>Clear</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="185"/>
-        <location filename="../assets/Settings.qml" line="199"/>
+        <location filename="../assets/Settings.qml" line="200"/>
         <location filename="../assets/Settings.qml" line="214"/>
-        <location filename="../assets/Settings.qml" line="227"/>
-        <location filename="../assets/Settings.qml" line="249"/>
+        <location filename="../assets/Settings.qml" line="229"/>
+        <location filename="../assets/Settings.qml" line="242"/>
+        <location filename="../assets/Settings.qml" line="264"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="196"/>
+        <location filename="../assets/Settings.qml" line="211"/>
         <source>Enter Discord API URL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="198"/>
         <location filename="../assets/Settings.qml" line="213"/>
+        <location filename="../assets/Settings.qml" line="228"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="211"/>
+        <location filename="../assets/Settings.qml" line="226"/>
         <source>Enter Discord CDN URL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="224"/>
+        <location filename="../assets/Settings.qml" line="239"/>
         <source>Update API URL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="225"/>
+        <location filename="../assets/Settings.qml" line="240"/>
         <source>Updating the Discord API URL will log you out and clear your saved token for security. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="226"/>
+        <location filename="../assets/Settings.qml" line="241"/>
         <source>Update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="238"/>
+        <location filename="../assets/Settings.qml" line="253"/>
         <source>No log file found to export yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="246"/>
+        <location filename="../assets/Settings.qml" line="261"/>
         <source>Reset Discord backend</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="247"/>
+        <location filename="../assets/Settings.qml" line="262"/>
         <source>Reset API and CDN URLs to the official Discord backend?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="247"/>
+        <location filename="../assets/Settings.qml" line="262"/>
         <source>Reset API and CDN URLs to the official Discord backend? Because the API URL is different from the official backend, you will be logged out.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="248"/>
+        <location filename="../assets/Settings.qml" line="263"/>
         <source>Reset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="73"/>
+        <location filename="../assets/Settings.qml" line="84"/>
         <source>Discord API</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="78"/>
-        <location filename="../assets/Settings.qml" line="195"/>
+        <location filename="../assets/Settings.qml" line="89"/>
+        <location filename="../assets/Settings.qml" line="210"/>
         <source>API URL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="88"/>
-        <location filename="../assets/Settings.qml" line="210"/>
+        <location filename="../assets/Settings.qml" line="99"/>
+        <location filename="../assets/Settings.qml" line="225"/>
         <source>CDN URL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="113"/>
+        <location filename="../assets/Settings.qml" line="124"/>
         <source>For security reasons, after you update the Discord API URL, your saved token will be cleared.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="140"/>
+        <location filename="../assets/Settings.qml" line="151"/>
         <source>Miscellaneous</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="145"/>
+        <location filename="../assets/Settings.qml" line="156"/>
         <source>Sound effects</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/Settings.qml" line="146"/>
+        <location filename="../assets/Settings.qml" line="157"/>
         <source>Play login, connecting, and error sounds. #MSNTV2</source>
         <translation type="unfinished"></translation>
     </message>

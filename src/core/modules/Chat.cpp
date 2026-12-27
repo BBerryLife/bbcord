@@ -174,6 +174,41 @@ void DiscordClient::onChannelPinsLoaded(const QString &channelId,
                          oldestPinnedAt);
 }
 
+void DiscordClient::searchChatMessages(const QString &guildId,
+                                       const QString &channelId,
+                                       const QString &query, int offset) {
+  if (m_token.trimmed().isEmpty() || m_networkWorker == 0) {
+    emit chatSearchFailed(channelId, "Not connected");
+    return;
+  }
+  QMetaObject::invokeMethod(
+      m_networkWorker, "fetchChannelSearch", Qt::QueuedConnection,
+      Q_ARG(QString, m_token), Q_ARG(QString, guildId),
+      Q_ARG(QString, channelId), Q_ARG(QString, query), Q_ARG(int, offset));
+}
+
+void DiscordClient::onChannelSearchLoaded(const QString &channelId,
+                                          const QString &query, int offset,
+                                          const QVariantList &items,
+                                          int totalResults) {
+  QVariantList messages;
+  for (int i = 0; i < items.size(); ++i) {
+    DiscordMessage message =
+        DiscordMessage::fromVariantMap(items.at(i).toMap());
+    if (message.id.isEmpty()) {
+      continue;
+    }
+    QVariantMap data = message.toVariantMap();
+    qint64 timestampMs = data.value("timestampMs").toLongLong();
+    if (timestampMs > 0) {
+      data["time"] = QDateTime::fromMSecsSinceEpoch(timestampMs)
+                         .toString("dd/MM/yyyy hh:mm");
+    }
+    messages.append(data);
+  }
+  emit chatSearchLoaded(channelId, query, offset, messages, totalResults);
+}
+
 void DiscordClient::loadChannelHistory(const QString &channelId,
                                        const QString &cursor) {
   if (m_token.trimmed().isEmpty() || m_networkWorker == 0) {
@@ -349,6 +384,11 @@ void DiscordClient::onChatRequestFailed(const QString &operation,
   if (operation == "pins") {
     // Shown inside the pins panel, not in the status line.
     emit channelPinsFailed(channelId, message);
+    return;
+  }
+
+  if (operation == "search") {
+    emit chatSearchFailed(channelId, message);
     return;
   }
 

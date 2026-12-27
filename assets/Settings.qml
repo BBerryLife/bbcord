@@ -47,6 +47,17 @@ Sheet {
                 }
 
                 Header {
+                    title: qsTr("Account security")
+                }
+
+                SettingItem {
+                    iconSource: "asset:///images/icons/settings/ca_passwords.png"
+                    title: qsTr("View backup codes")
+                    description: qsTr("Show your two-factor backup codes. Needs your password and e-mail.")
+                    onTriggered: securityCodesDefinition.createObject().open()
+                }
+
+                Header {
                     title: qsTr("Storage")
                 }
                 
@@ -177,6 +188,10 @@ Sheet {
         }
 
         attachedObjects: [
+            ComponentDefinition {
+                id: securityCodesDefinition
+                source: "asset:///SecurityCodes.qml"
+            },
             SystemDialog {
                 id: clearCacheDialog
                 title: qsTr("Clear cache")

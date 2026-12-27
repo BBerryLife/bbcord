@@ -51,12 +51,6 @@
        <asset entryPointId="BBCord" path="x86/o-g/BBCord" entry="true" type="Qnx/Elf">BBCord</asset>
        <asset entryPointId="BBCordHeadless" path="headless/x86/BBCordHeadless" type="Qnx/Elf">BBCordHeadless</asset>
     </configuration>
-    <configuration name="Device-Coverage">       <platformArchitecture>armle-v7</platformArchitecture>
-</configuration>
-    <configuration name="Simulator-Profile">       <platformArchitecture>x86</platformArchitecture>
-</configuration>
-    <configuration name="Simulator-Coverage">       <platformArchitecture>x86</platformArchitecture>
-</configuration>
 
     <!-- Two entry points: the UI (BBCord) and the headless service (headless/ project,
          built by the top-level Makefile; compiles the BBCord core from src/). While the UI is closed the
@@ -73,6 +67,9 @@
         <permission system="true">_sys_run_headless</permission>
         <!-- Keep the service alive in the background (it holds the gateway connection). -->
         <permission system="true">_sys_headless_nostop</permission>
+        <!-- Largest headless memory class (same as Zalo10): 30 MiB stock, 128 MiB with the
+             community headless-mem addon. -->
+        <permission system="true">_sys_headless_xlarge</permission>
     </entryPoint>
 
     <!-- The name that is displayed in the BlackBerry 10 application installer.
@@ -248,6 +245,7 @@
     <permission>access_internet</permission>
     <permission system="true">_sys_run_headless</permission>
     <permission system="true">_sys_headless_nostop</permission>
+    <permission system="true">_sys_headless_xlarge</permission>
     <permission>access_shared</permission>
     <permission>use_camera</permission>
     <permission>post_notification</permission>

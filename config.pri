@@ -43,12 +43,15 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/MainPage.qml) \
         $$quote($$BASEDIR/assets/MessageBubble.qml) \
         $$quote($$BASEDIR/assets/MfaSheet.qml) \
+        $$quote($$BASEDIR/assets/SecurityCodes.qml) \
         $$quote($$BASEDIR/assets/ServerList.qml) \
         $$quote($$BASEDIR/assets/Settings.qml) \
         $$quote($$BASEDIR/assets/ThreadList.qml) \
         $$quote($$BASEDIR/assets/UserSheet.qml) \
         $$quote($$BASEDIR/assets/components/ChannelMenu.qml) \
         $$quote($$BASEDIR/assets/components/ChannelMenuRow.qml) \
+        $$quote($$BASEDIR/assets/components/EmojiData.js) \
+        $$quote($$BASEDIR/assets/components/EmojiPanel.qml) \
         $$quote($$BASEDIR/assets/components/PinnedPanel.qml) \
         $$quote($$BASEDIR/assets/components/SettingItem.qml) \
         $$quote($$BASEDIR/assets/icon.png) \
@@ -95,6 +98,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/icons/settings/ca_data_management.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_message_error.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_notification.png) \
+        $$quote($$BASEDIR/assets/images/icons/settings/ca_passwords.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_security_wipe.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_sms.png) \
         $$quote($$BASEDIR/assets/images/icons/settings/ca_softwarelogtool.png) \

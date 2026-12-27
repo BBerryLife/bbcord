@@ -1,5 +1,5 @@
 1
-76
+79
 About.qml
 ActiveFrameCover.qml
 CaptchaSheet.qml
@@ -7,6 +7,8 @@ ChannelMemberList.qml
 ChatCard.qml
 components/ChannelMenu.qml
 components/ChannelMenuRow.qml
+components/EmojiData.js
+components/EmojiPanel.qml
 components/PinnedPanel.qml
 components/SettingItem.qml
 DmList.qml
@@ -72,6 +74,7 @@ MainPage.qml
 media/ImagePreview.qml
 MessageBubble.qml
 MfaSheet.qml
+SecurityCodes.qml
 ServerList.qml
 Settings.qml
 ThreadList.qml

@@ -35,6 +35,9 @@ public Q_SLOTS:
                             const QString &beforeCursor);
   void fetchChannelMessages(const QString &token, const QString &channelId,
                             int limit, const QString &beforeMessageId);
+  void fetchChannelSearch(const QString &token, const QString &guildId,
+                          const QString &channelId, const QString &query,
+                          int offset);
   void fetchChannelPins(const QString &token, const QString &channelId,
                         const QString &beforePinnedAt);
   void fetchChannelHistory(const QString &token, const QString &channelId,
@@ -83,6 +86,9 @@ Q_SIGNALS:
   void channelMessagesLoaded(const QString &channelId,
                              const QString &beforeMessageId,
                              const QVariantList &messages);
+  void channelSearchLoaded(const QString &channelId, const QString &query,
+                           int offset, const QVariantList &messages,
+                           int totalResults);
   void channelPinsLoaded(const QString &channelId,
                          const QString &beforePinnedAt,
                          const QVariantList &items, bool hasMore);

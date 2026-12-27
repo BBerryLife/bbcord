@@ -51,6 +51,7 @@ SOURCES *= \
     $$PWD/src/ui/ImagePreview.cpp \
     $$PWD/src/ui/MainPageController.cpp \
     $$PWD/src/ui/MemberListController.cpp \
+    $$PWD/src/ui/SecurityCodesController.cpp \
     $$PWD/src/ui/ServerListController.cpp \
     $$PWD/src/ui/SettingsController.cpp \
     $$PWD/src/utils/EmojiUtils.cpp \
@@ -98,6 +99,7 @@ HEADERS *= \
     $$PWD/src/ui/ImagePreview.hpp \
     $$PWD/src/ui/MainPageController.hpp \
     $$PWD/src/ui/MemberListController.hpp \
+    $$PWD/src/ui/SecurityCodesController.hpp \
     $$PWD/src/ui/ServerListController.hpp \
     $$PWD/src/ui/SettingsController.hpp \
     $$PWD/src/utils/EmojiUtils.hpp \

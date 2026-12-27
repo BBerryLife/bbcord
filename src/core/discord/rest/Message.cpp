@@ -92,6 +92,39 @@ void DiscordRestClient::fetchChannelPins(const QString &token,
   enqueueRequest(restRequest);
 }
 
+void DiscordRestClient::fetchChannelSearch(const QString &token,
+                                           const QString &guildId,
+                                           const QString &channelId,
+                                           const QString &query, int offset) {
+  RestRequest restRequest;
+  restRequest.token = token.trimmed();
+  restRequest.guildId = guildId.trimmed();
+  restRequest.channelId = channelId.trimmed();
+  restRequest.beforeMessageId = query.trimmed(); // echoed back with the answer
+  restRequest.threadOffset = offset;
+  if (restRequest.token.isEmpty() || restRequest.channelId.isEmpty() ||
+      restRequest.beforeMessageId.isEmpty()) {
+    emit chatRequestFailed("search", restRequest.channelId, QString(),
+                           "Search request is empty");
+    return;
+  }
+
+  restRequest.requestMethod = "GET";
+  QString path =
+      restRequest.guildId.isEmpty()
+          ? QString("/api/v9/channels/%1/messages/search?")
+                .arg(restRequest.channelId)
+          : QString("/api/v9/guilds/%1/messages/search?channel_id=%2&")
+                .arg(restRequest.guildId, restRequest.channelId);
+  path += QString("sort_by=timestamp&sort_order=desc&offset=%1").arg(offset);
+  // Appended, not passed through arg(): the "%XX" sequences are not placeholders.
+  path += QString("&content=") + QString::fromLatin1(QUrl::toPercentEncoding(
+                                     restRequest.beforeMessageId));
+  restRequest.requestPath = path;
+  restRequest.type = ChannelSearchRequest;
+  enqueueRequest(restRequest);
+}
+
 void DiscordRestClient::fetchChannelHistory(const QString &token,
                                             const QString &channelId,
                                             const QString &cursor) {

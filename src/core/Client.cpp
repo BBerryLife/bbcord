@@ -90,7 +90,8 @@ DiscordClient::DiscordClient(QObject *parent)
       m_guildsCacheSaveQueued(m_state.guildsCacheSaveQueued),
       m_dmCacheSaveQueued(m_state.dmCacheSaveQueued),
       m_bootstrapCacheLoaded(m_state.bootstrapCacheLoaded),
-      m_statusText("Disconnected") {
+      m_statusText("Disconnected"),
+      m_premiumType(0), m_headless(false) {
   initializeNetworkWorker();
   initializeGatewayWorker();
   initializeAvatarCacheWorker();
@@ -157,7 +158,8 @@ DiscordClient::DiscordClient(AppStore *store, QObject *parent)
       m_guildsCacheSaveQueued(m_state.guildsCacheSaveQueued),
       m_dmCacheSaveQueued(m_state.dmCacheSaveQueued),
       m_bootstrapCacheLoaded(m_state.bootstrapCacheLoaded),
-      m_statusText("Disconnected") {
+      m_statusText("Disconnected"),
+      m_premiumType(0), m_headless(false) {
   initializeNetworkWorker();
   initializeGatewayWorker();
   initializeAvatarCacheWorker();
@@ -285,6 +287,8 @@ void DiscordClient::logout() {
   m_cacheManager->clearBootstrapCache();
   shutdownGatewayWorker();
   shutdownNetworkWorker();
+  m_guildEmojis.clear();
+  m_premiumType = 0;
   m_avatarCacheRequests.clear();
   m_guildIconCacheRequests.clear();
   m_avatarSourcesByUserId.clear();
@@ -382,6 +386,7 @@ void DiscordClient::onRestLoginSucceeded(const QVariantMap &user,
     currentUser.globalName = user.value("global_name").toString();
     currentUser.avatarHash = user.value("avatar").toString();
     currentUser.bot = user.value("bot").toBool();
+    m_premiumType = user.value("premium_type").toInt();
     m_store->setCurrentUser(currentUser);
     m_avatarManager->loadCurrentUserAvatar(
         currentUser, m_avatarCacheRequests, m_loadingAvatarUserId,
@@ -795,6 +800,26 @@ void DiscordClient::onGatewayDispatch(const QString &eventName,
                               QVariantList());
         if (!readyGuildId.isEmpty()) {
           mergeGuildRolesIntoCache(readyGuildId, guildRaw);
+        }
+        // The service has no emoji picker, so it does not keep these.
+        if (!m_headless && !readyGuildId.isEmpty()) {
+          QVariantList compact;
+          QVariantList emojis = guildRaw.value("emojis").toList();
+          for (int j = 0; j < emojis.size(); ++j) {
+            QVariantMap raw = emojis.at(j).toMap();
+            // "managed" ones belong to a Twitch/YouTube integration.
+            if (raw.value("managed").toBool() ||
+                (raw.contains("available") && !raw.value("available").toBool())) {
+              continue;
+            }
+            QVariantMap emoji;
+            emoji["id"] = raw.value("id").toString();
+            emoji["name"] = raw.value("name").toString();
+            emoji["animated"] = raw.value("animated").toBool();
+            emoji["roles"] = raw.value("roles").toList();
+            compact.append(emoji);
+          }
+          m_guildEmojis.insert(readyGuildId, compact);
         }
       }
       applyReadState(payload);
