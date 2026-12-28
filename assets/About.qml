@@ -6,6 +6,13 @@ Sheet {
     function openLink(url) {
         applicationUI.openLink(url);
     }
+
+    attachedObjects: [
+        ComponentDefinition {
+            id: changeLogDefinition
+            source: "asset:///components/ChangeLog.qml"
+        }
+    ]
     
     Page {
         titleBar: TitleBar {
@@ -97,10 +104,27 @@ Sheet {
                     topPadding: ui.du(2.0)
                     bottomPadding: ui.du(2.0)
 
-                    Button {
-                        text: qsTr("Check for updates")
+                    Container {
                         horizontalAlignment: HorizontalAlignment.Fill
-                        onClicked: aboutController.openUpdater()
+                        layout: StackLayout {
+                            orientation: LayoutOrientation.LeftToRight
+                        }
+
+                        Button {
+                            text: qsTr("Check for updates")
+                            layoutProperties: StackLayoutProperties {
+                                spaceQuota: 1
+                            }
+                            onClicked: aboutController.openUpdater()
+                        }
+
+                        Button {
+                            text: qsTr("Change log")
+                            layoutProperties: StackLayoutProperties {
+                                spaceQuota: 1
+                            }
+                            onClicked: changeLogDefinition.createObject().open()
+                        }
                     }
 
                     Label {
@@ -175,6 +199,17 @@ Sheet {
                     gestureHandlers: [
                         TapHandler {
                             onTapped: aboutSheet.openLink("https://bb10.root.sx")
+                        }
+                    ]
+                }
+
+                StandardListItem {
+                    title: "Twemoji"
+                    description: "Emoji artwork, CC-BY 4.0."
+
+                    gestureHandlers: [
+                        TapHandler {
+                            onTapped: aboutSheet.openLink("https://github.com/discord/twemoji")
                         }
                     ]
                 }

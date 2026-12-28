@@ -12,7 +12,8 @@ class InvokeTargetReply;
 }
 
 // Updates are left to an app installed on the device: BlackBerry World first, Bar Installer
-// as the fallback. BBCord itself downloads and checks nothing.
+// next, then the GitHub releases page in the
+// browser. BBCord itself downloads and checks nothing.
 class AboutController : public QObject {
   Q_OBJECT
   Q_PROPERTY(QString statusText READ statusText NOTIFY statusChanged)

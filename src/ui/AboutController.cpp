@@ -11,15 +11,20 @@ namespace {
 struct UpdaterTarget {
   const char *id;
   const char *mimeType; // 0 = none
+  const char *uri;      // 0 = none
 };
 
 // Tried in order until one of them opens.
 const UpdaterTarget kTargets[] = {
     // Community BlackBerry World: id and type taken from its MANIFEST.MF.
-    {"ru.myblackberry.blackberryworld.invoke", "application/vnd.blackberryworld"},
+    {"ru.myblackberry.blackberryworld.invoke", "application/vnd.blackberryworld",
+     0},
     // Bar Installer: ids NOT confirmed against its manifest yet.
-    {"com.tbbx.barinstaller.pps.invoke", 0},
-    {"com.tbbx.barinstaller.pps", 0}};
+    {"com.tbbx.barinstaller.pps.invoke", 0, 0},
+    {"com.tbbx.barinstaller.pps", 0, 0},
+    // Neither app: the browser. Not /releases/latest, which skips pre-releases.
+    {"sys.browser", "text/html",
+     "https://github.com/BBerryLife/bbcord/releases"}};
 const int kTargetCount = sizeof(kTargets) / sizeof(kTargets[0]);
 } // namespace
 
@@ -38,7 +43,7 @@ void AboutController::openUpdater() {
 
 void AboutController::tryNextTarget() {
   if (m_targetIndex >= kTargetCount) {
-    setStatus(tr("Neither BlackBerry World nor Bar Installer could be opened."));
+    setStatus(tr("Could not open BlackBerry World, Bar Installer or the browser."));
     return;
   }
 
@@ -48,6 +53,10 @@ void AboutController::tryNextTarget() {
   request.setAction("bb.action.OPEN");
   if (target.mimeType) {
     request.setMimeType(target.mimeType);
+  }
+
+  if (target.uri) {
+    request.setUri(QString::fromLatin1(target.uri));
   }
 
   m_reply = m_invoke->invoke(request);

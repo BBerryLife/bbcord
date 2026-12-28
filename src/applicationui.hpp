@@ -47,9 +47,12 @@ class AboutController;
 /** Application UI object: creates and initializes the UI, context objects and meta types. */
 class ApplicationUI : public QObject {
   Q_OBJECT
+  // Passport, Classic, Q10, Q5: devices with a physical keyboard.
+  Q_PROPERTY(bool squareScreen READ squareScreen CONSTANT)
 public:
   ApplicationUI();
   virtual ~ApplicationUI() {}
+  bool squareScreen() const;
   Q_INVOKABLE void openLink(const QString &url);
   // Called from HubPreviewCard.qml once the placeholder has been shown for a frame.
   // Ends the card and hands off to the app.

@@ -281,6 +281,8 @@ private:
   void sendSearchRequest(int offset);
   QVariantList usableEmojis(const QString &guildId) const;
   QString expandEmojis(const QString &content) const;
+  void prefetchEmojis(const QString &guildId);
+  static QString emojiPanelUrl(const QString &id);
   void onEmojiImageFinished(const QString &url, const QString &image);
   void resetHistory();
   void sendHistoryRequest(const QString &cursor);
@@ -295,6 +297,7 @@ private:
   bb::cascades::ArrayDataModel *m_emojiGridModel;
   QString m_emojiGuildId;
   QStringList m_emojiQueue;     // waiting, most recently shown first
+  QStringList m_emojiPrefetch;  // the rest of that server's set
   QSet<QString> m_emojiActive;  // being downloaded
   QHash<QString, QString> m_pickedEmojis; // ":name:" -> "<:name:id>"
   bb::cascades::ArrayDataModel *m_searchDataModel;

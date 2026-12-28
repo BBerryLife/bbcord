@@ -448,24 +448,21 @@ bb::cascades::DataModel *ChatController::emojiGridModel() const {
   return m_emojiGridModel;
 }
 
-// Discord's rules: without Nitro only the current server's still emoji; with Nitro
-// everything, animated included, anywhere. Role-locked emoji need one of the roles.
+// Every server's emoji are listed. Discord's rules decide which can be sent: without
+// Nitro only the current server's still emoji, the rest come back with "locked" set.
+// Role-locked emoji are left out without one of the roles.
 QVariantList ChatController::usableEmojis(const QString &guildId) const {
   QVariantList usable;
   if (!m_client || !m_store || guildId.isEmpty()) {
     return usable;
   }
   bool nitro = m_client->premiumType() > 0;
-  if (!nitro && guildId != m_currentGuildId) {
-    return usable;
-  }
   QStringList myRoles = m_store->currentUserRoleIdsForGuild(guildId);
   QVariantList all = m_client->guildEmojis().value(guildId).toList();
   for (int i = 0; i < all.size(); ++i) {
     QVariantMap emoji = all.at(i).toMap();
-    if (!nitro && emoji.value("animated").toBool()) {
-      continue;
-    }
+    emoji["locked"] = !nitro && (guildId != m_currentGuildId ||
+                                 emoji.value("animated").toBool());
     QStringList roles = emoji.value("roles").toStringList();
     bool allowed = roles.isEmpty();
     for (int j = 0; !allowed && j < roles.size(); ++j) {
@@ -485,7 +482,7 @@ void ChatController::prepareEmojiPanel() {
   }
   QVariantMap systemTab;
   systemTab["guildId"] = QString();
-  systemTab["icon"] = QString();
+  systemTab["icon"] = QString("asset:///images/emoji/1f600.png");
   systemTab["label"] = QString::fromUtf8("\xf0\x9f\x98\x80");
   m_emojiTabsModel->append(systemTab);
 
@@ -513,6 +510,27 @@ void ChatController::prepareEmojiPanel() {
     }
   }
   selectEmojiGuild(currentStillUsable ? m_emojiGuildId : QString());
+  // Fetch this server's emoji while the built-in tab is still on screen.
+  if (m_emojiGuildId.isEmpty()) {
+    prefetchEmojis(m_currentGuildId);
+  }
+}
+
+void ChatController::prefetchEmojis(const QString &guildId) {
+  m_emojiPrefetch.clear();
+  QVariantList emojis = usableEmojis(guildId);
+  for (int i = 0; i < emojis.size(); ++i) {
+    QString url = emojiPanelUrl(emojis.at(i).toMap().value("id").toString());
+    if (cachedImageSource(url).isEmpty()) {
+      m_emojiPrefetch.append(url);
+    }
+  }
+  pumpEmojiQueue();
+}
+
+// Always the small still PNG, also for animated ones: cheap to load and draw.
+QString ChatController::emojiPanelUrl(const QString &id) {
+  return QString("https://cdn.discordapp.com/emojis/%1.png?size=48").arg(id);
 }
 
 void ChatController::selectEmojiGuild(const QString &guildId) {
@@ -524,9 +542,7 @@ void ChatController::selectEmojiGuild(const QString &guildId) {
   QVariantList items;
   for (int i = 0; i < emojis.size(); ++i) {
     QVariantMap emoji = emojis.at(i).toMap();
-    // Always the small still PNG, also for animated ones: cheap to load and draw.
-    QString url = QString("https://cdn.discordapp.com/emojis/%1.png?size=48")
-                      .arg(emoji.value("id").toString());
+    QString url = emojiPanelUrl(emoji.value("id").toString());
     emoji["url"] = url;
     emoji["image"] = cachedImageSource(url);
     items.append(emoji);
@@ -540,6 +556,10 @@ void ChatController::selectEmojiGuild(const QString &guildId) {
       tab["selected"] = selected;
       m_emojiTabsModel->replace(i, tab);
     }
+  }
+
+  if (!guildId.isEmpty()) {
+    prefetchEmojis(guildId);
   }
 }
 
@@ -557,8 +577,14 @@ void ChatController::loadEmojiImage(const QString &url) {
 }
 
 void ChatController::pumpEmojiQueue() {
-  while (m_emojiActive.size() < 4 && !m_emojiQueue.isEmpty()) {
-    QString url = m_emojiQueue.takeFirst();
+  // Cells on screen first, then the rest of the server's set.
+  while (m_emojiActive.size() < 6 &&
+         (!m_emojiQueue.isEmpty() || !m_emojiPrefetch.isEmpty())) {
+    QString url = !m_emojiQueue.isEmpty() ? m_emojiQueue.takeFirst()
+                                          : m_emojiPrefetch.takeFirst();
+    if (m_emojiActive.contains(url)) {
+      continue;
+    }
     QString source = cachedImageSource(url);
     if (!source.isEmpty()) {
       onEmojiImageFinished(url, source);
@@ -1342,6 +1368,7 @@ void ChatController::clearMediaCacheState() {
   m_cachedAttachmentImages.clear();
   m_loadingAttachmentImages.clear();
   m_emojiQueue.clear();
+  m_emojiPrefetch.clear();
   m_emojiActive.clear();
   m_emojiGridModel->clear();
   clearPins();
@@ -1715,6 +1742,16 @@ void ChatController::replaceChatDataModel(const QVariantList &messages) {
 }
 
 void ChatController::syncChatDataModel(const QVariantList &messages) {
+  // A full cache drops its oldest messages as new ones arrive. Remove just those rows:
+  // rebuilding the model would throw the reader's scroll position away.
+  if (!messages.isEmpty()) {
+    int stale = chatDataModelIndexForMessage(
+        messages.first().toMap().value("id").toString());
+    for (; stale > 0; --stale) {
+      m_chatDataModel->removeAt(0);
+    }
+  }
+
   int modelSize = m_chatDataModel->size();
   if (messages.size() >= modelSize && modelSize > 0) {
     int appendedCount = messages.size() - modelSize;

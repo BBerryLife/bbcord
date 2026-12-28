@@ -30,6 +30,10 @@ Page {
     // False for DMs: the member list only exists for server channels.
     property bool membersAvailable: false
     property bool newerScrollReady: false
+    // True once the user has scrolled 10 or more messages up: new messages then leave the
+    // view alone and "Jump to latest" shows, until the list is back at the end.
+    property bool readingOlder: false
+    property int lastFirstVisible: -1
     property variant searchPanelRef: null
     property variant emojiPanelRef: null
     property bool emojiPanelOpen: false
@@ -37,9 +41,8 @@ Page {
     property variant pinsPanelRef: null
     // Side of the square header buttons; follows the real title bar height.
     property int headerButtonSize: ui.du(10.0)
-    // Icons are a little smaller than the header; threads smaller still.
+    // Icons are a little smaller than the header.
     property int headerIconSize: Math.round(headerButtonSize * 0.85)
-    property int threadsIconSize: Math.round(headerButtonSize * 0.7)
     // True once the page has left the navigation stack (see handlePopped()).
     property bool closeHandled: false
 
@@ -122,10 +125,11 @@ Page {
 
                 ImageButton {
                     id: threadsButton
+                    navigation.focusPolicy: applicationUI.squareScreen ? NavigationFocusPolicy.NotFocusable : NavigationFocusPolicy.Default
                     visible: chatPage.threadsAvailable
                     verticalAlignment: VerticalAlignment.Center
-                    preferredWidth: chatPage.threadsIconSize
-                    preferredHeight: chatPage.threadsIconSize
+                    preferredWidth: chatPage.headerIconSize
+                    preferredHeight: chatPage.headerIconSize
                     defaultImageSource: "asset:///images/icons/ic_channel_thread.png"
                     pressedImageSource: "asset:///images/icons/ic_channel_thread.png"
                     disabledImageSource: "asset:///images/icons/ic_channel_thread.png"
@@ -137,6 +141,7 @@ Page {
 
                 ImageButton {
                     id: notificationsButton
+                    navigation.focusPolicy: applicationUI.squareScreen ? NavigationFocusPolicy.NotFocusable : NavigationFocusPolicy.Default
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.headerIconSize
                     preferredHeight: chatPage.headerIconSize
@@ -152,6 +157,7 @@ Page {
 
                 ImageButton {
                     id: pinButton
+                    navigation.focusPolicy: applicationUI.squareScreen ? NavigationFocusPolicy.NotFocusable : NavigationFocusPolicy.Default
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.headerIconSize
                     preferredHeight: chatPage.headerIconSize
@@ -166,6 +172,7 @@ Page {
 
                 ImageButton {
                     id: menuButton
+                    navigation.focusPolicy: applicationUI.squareScreen ? NavigationFocusPolicy.NotFocusable : NavigationFocusPolicy.Default
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: chatPage.headerIconSize
                     preferredHeight: chatPage.headerIconSize
@@ -199,13 +206,22 @@ Page {
 
             layout: DockLayout {}
 
+            // Physical keyboard: any touch on the message area takes the focus out of the input
+            // bar and parks it on the hidden sink. Raw touch: a TapHandler misses the background.
+            onTouch: {
+                if (applicationUI.squareScreen && event.isDown()) {
+                    inputMessage.loseFocus();
+                    focusSink.requestFocus();
+                }
+            }
+
             ListView {
                 id: messageList
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment: VerticalAlignment.Fill
                 dataModel: chatController.chatDataModel
                 // Off in history view, or appended pages would drag the list past them.
-                stickToEdgePolicy: chatController.viewingHistory ? ListViewStickToEdgePolicy.Default : ListViewStickToEdgePolicy.End
+                stickToEdgePolicy: (chatController.viewingHistory || chatPage.readingOlder) ? ListViewStickToEdgePolicy.Default : ListViewStickToEdgePolicy.End
                 scrollRole: ScrollRole.Main
                 property bool compactMessageEnabled: chatPage.compactMessageEnabled
                 // Mirrors compactMessageEnabled: delegates run in their own component scope and
@@ -437,7 +453,13 @@ Page {
                                 chatPage.requestOlderFromScroll();
                             }
                         }
+                        onFirstVisibleItemChanged: {
+                            chatPage.trackScroll(firstVisibleItem);
+                        }
                         onAtEndChanged: {
+                            if (atEnd) {
+                                chatPage.readingOlder = false;
+                            }
                             if (!atEnd) {
                                 chatPage.newerScrollReady = true;
                             } else if (chatPage.newerScrollReady && chatController.viewingHistory) {
@@ -449,8 +471,14 @@ Page {
                 ]
             }
 
+            FocusSink {
+                id: focusSink
+                horizontalAlignment: HorizontalAlignment.Left
+                verticalAlignment: VerticalAlignment.Top
+            }
+
             Container {
-                visible: chatController.viewingHistory
+                visible: chatController.viewingHistory || chatPage.readingOlder
                 horizontalAlignment: HorizontalAlignment.Center
                 verticalAlignment: VerticalAlignment.Bottom
                 bottomPadding: ui.du(1.0)
@@ -460,8 +488,10 @@ Page {
                     preferredWidth: ui.du(32)
                     color: Color.create("#5865F2")
                     onClicked: {
-                        chatController.returnToLatest();
-                        chatPage.scrollToBottom();
+                        if (chatController.viewingHistory) {
+                            chatController.returnToLatest();
+                        }
+                        chatPage.jumpToEnd();
                     }
                 }
             }
@@ -1060,6 +1090,10 @@ Page {
 
         inputMessage.text = "";
         chatPage.hasComposedText = false;
+        // Your own message is always brought into view.
+        if (readingOlder) {
+            jumpToEnd();
+        }
     }
 
     function requestOlderFromScroll() {
@@ -1073,6 +1107,26 @@ Page {
 
         olderLoadRequested = true;
         chatController.requestOlderMessages();
+    }
+
+    function trackScroll(indexPath) {
+        if (!indexPath || indexPath.length === 0) {
+            return;
+        }
+        var first = indexPath[0];
+        var last = lastFirstVisible;
+        lastFirstVisible = first;
+        // Only a gradual move upwards is the user scrolling; a rebuilt list jumps.
+        if (first < last && last - first < 10 && chatController.chatDataModel.size() - 1 - first >= 10) {
+            readingOlder = true;
+        }
+    }
+
+    // Without animation, so the rows passed on the way do not count as scrolling.
+    function jumpToEnd() {
+        readingOlder = false;
+        lastFirstVisible = -1;
+        messageList.scrollToPosition(ScrollPosition.End, ScrollAnimation.None);
     }
 
     function scrollToBottom() {
@@ -1112,6 +1166,8 @@ Page {
         // Reset on channel change: ids are per-channel, so an old id could match a
         // different message in the new channel.
         highlightedMessageId = "";
+        readingOlder = false;
+        lastFirstVisible = -1;
         channelNotificationsOn = chatController.channelNotificationsEnabled(chatController.currentChannelId);
     }
 
@@ -1155,11 +1211,13 @@ Page {
     function onStoreReset(channelId, messages) {
         if (channelId == chatController.currentChannelId) {
             olderLoadRequested = false;
-            scrollToBottom();
+            if (!readingOlder) {
+                scrollToBottom();
+            }
         }
     }
     function onStoreMessages(channelId, messages) {
-        if (channelId == chatController.currentChannelId && !chatController.viewingHistory) {
+        if (channelId == chatController.currentChannelId && !chatController.viewingHistory && !readingOlder) {
             scrollToBottom();
         }
     }

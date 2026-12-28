@@ -235,6 +235,13 @@ void ApplicationUI::initCardUI() {
   Application::instance()->setScene(root);
 }
 
+bool ApplicationUI::squareScreen() const {
+  bb::device::DisplayInfo display;
+  const QSize px = display.pixelSize();
+  // Within 5%, so an unreadable size (empty) also counts as square.
+  return qAbs(px.width() - px.height()) <= qMax(px.width(), px.height()) / 20;
+}
+
 void ApplicationUI::openLink(const QString &url) {
   bb::system::InvokeRequest request;
   request.setTarget("sys.browser");

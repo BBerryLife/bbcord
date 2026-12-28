@@ -1,4 +1,5 @@
 import bb.cascades 1.4
+import bb.system 1.2
 import "EmojiData.js" as EmojiData
 
 // Takes the keyboard's place below the input bar: server tabs on top, then a grid. The
@@ -21,6 +22,13 @@ Container {
             }
         }
     }
+
+    attachedObjects: [
+        SystemToast {
+            id: lockedToast
+            body: qsTr("Discord needs Nitro to use this emoji here.")
+        }
+    ]
 
     onCreationCompleted: {
         systemModel.append(EmojiData.all(true));
@@ -106,11 +114,13 @@ Container {
                     horizontalAlignment: HorizontalAlignment.Fill
                     verticalAlignment: VerticalAlignment.Fill
                     layout: DockLayout {}
-                    Label {
-                        text: ListItemData.ch
+                    ImageView {
+                        imageSource: ListItemData.image
+                        preferredWidth: ui.du(6)
+                        preferredHeight: ui.du(6)
+                        scalingMethod: ScalingMethod.AspectFit
                         horizontalAlignment: HorizontalAlignment.Center
                         verticalAlignment: VerticalAlignment.Center
-                        textStyle.fontSize: FontSize.XLarge
                     }
                 }
             }
@@ -139,6 +149,10 @@ Container {
         }
         onTriggered: {
             var emoji = dataModel.data(indexPath);
+            if (emoji.locked) {
+                lockedToast.show();
+                return;
+            }
             panel.emojiPicked(chatController.useCustomEmoji(emoji.id, emoji.name, emoji.animated) + " ");
         }
         listItemComponents: [
@@ -158,6 +172,7 @@ Container {
                     layout: DockLayout {}
                     ImageView {
                         imageSource: ListItemData.image
+                        opacity: ListItemData.locked ? 0.35 : 1.0
                         preferredWidth: ui.du(6)
                         preferredHeight: ui.du(6)
                         scalingMethod: ScalingMethod.AspectFit

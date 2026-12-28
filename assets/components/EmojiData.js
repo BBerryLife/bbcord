@@ -1,5 +1,6 @@
-// Emoji shown by EmojiPanel. The glyphs come from the OS emoji font, which draws the BBM emoticons for the code
-// points BBM has an equal of and Android 4.3 pictures for everything else.
+// Emoji shown by EmojiPanel. The picker draws Discord's own artwork (Twemoji, CC-BY 4.0, from the
+// @discordapp/twemoji package) as PNGs in assets/images/emoji; the inserted text is plain Unicode. A code point
+// added here needs its PNG there too.
 //
 //   bbm        the code points shown by default: the BBM emoticons (faces), then every hand gesture and the
 //              heart (the one used in reactions). Grouped as on BBM's emoticon sheet.
@@ -172,5 +173,19 @@ function moreSet() {
 function all(moreEmoji) {
     var out = bbmSet();
     if (moreEmoji) out = out.concat(moreSet());
+    for (var i = 0; i < out.length; i++) out[i].image = imageFor(out[i].ch);
     return out;
+}
+
+// Twemoji file names are the hex code points joined by "-"; U+FE0F is left out unless it is a ZWJ sequence.
+function imageFor(ch) {
+    var keepVs = ch.indexOf("\u200d") >= 0;
+    var parts = [];
+    for (var i = 0; i < ch.length; i++) {
+        var cp = keyOf(ch.substring(i));
+        if (cp > 0xFFFF) i++;
+        if (cp === 0xFE0F && !keepVs) continue;
+        parts.push(cp.toString(16));
+    }
+    return "asset:///images/emoji/" + parts.join("-") + ".png";
 }

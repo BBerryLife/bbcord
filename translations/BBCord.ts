@@ -4,62 +4,67 @@
 <context>
     <name>About</name>
     <message>
-        <location filename="../assets/About.qml" line="12"/>
+        <location filename="../assets/About.qml" line="19"/>
         <source>About BBCord</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="76"/>
+        <location filename="../assets/About.qml" line="83"/>
         <source>Released under GPL v3.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="90"/>
+        <location filename="../assets/About.qml" line="97"/>
         <source>Updates</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="101"/>
+        <location filename="../assets/About.qml" line="114"/>
         <source>Check for updates</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="116"/>
+        <location filename="../assets/About.qml" line="122"/>
+        <source>Change log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/About.qml" line="140"/>
         <source>Created by</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="131"/>
+        <location filename="../assets/About.qml" line="155"/>
         <source>Updated by</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="146"/>
+        <location filename="../assets/About.qml" line="170"/>
         <source>Thanks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="150"/>
+        <location filename="../assets/About.qml" line="174"/>
         <source>BlackBerry (RIM)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="151"/>
+        <location filename="../assets/About.qml" line="175"/>
         <source>For QNX and BlackBerry 10</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="206"/>
+        <location filename="../assets/About.qml" line="241"/>
         <source>Contributors</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="210"/>
+        <location filename="../assets/About.qml" line="245"/>
         <source>You</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/About.qml" line="211"/>
+        <location filename="../assets/About.qml" line="246"/>
         <source>Still love and using BB10 right now :3</source>
         <translation type="unfinished"></translation>
     </message>
@@ -67,8 +72,8 @@
 <context>
     <name>AboutController</name>
     <message>
-        <location filename="../src/ui/AboutController.cpp" line="41"/>
-        <source>Neither BlackBerry World nor Bar Installer could be opened.</source>
+        <location filename="../src/ui/AboutController.cpp" line="46"/>
+        <source>Could not open BlackBerry World, Bar Installer or the browser.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -97,6 +102,19 @@
     </message>
 </context>
 <context>
+    <name>ChangeLog</name>
+    <message>
+        <location filename="../assets/components/ChangeLog.qml" line="13"/>
+        <source>In development</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../assets/components/ChangeLog.qml" line="135"/>
+        <source>Change log</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ChannelMemberList</name>
     <message>
         <location filename="../assets/ChannelMemberList.qml" line="17"/>
@@ -120,62 +138,62 @@
 <context>
     <name>ChatCard</name>
     <message>
-        <location filename="../assets/ChatCard.qml" line="459"/>
+        <location filename="../assets/ChatCard.qml" line="487"/>
         <source>Jump to latest</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="492"/>
+        <location filename="../assets/ChatCard.qml" line="522"/>
         <source>Loading more messages...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="573"/>
+        <location filename="../assets/ChatCard.qml" line="603"/>
         <source>Replying to </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="605"/>
+        <location filename="../assets/ChatCard.qml" line="635"/>
         <source>Attachments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="672"/>
+        <location filename="../assets/ChatCard.qml" line="702"/>
         <source>File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="747"/>
+        <location filename="../assets/ChatCard.qml" line="777"/>
         <source>Message </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="826"/>
+        <location filename="../assets/ChatCard.qml" line="856"/>
         <source>Editing message</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="869"/>
+        <location filename="../assets/ChatCard.qml" line="899"/>
         <source>First message in this DM</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="870"/>
+        <location filename="../assets/ChatCard.qml" line="900"/>
         <source>Discord&apos;s spam filter often flags a first DM sent from a third-party client, and the account can be restricted or banned. To be safe, send the first message from the official Discord app, then reply here. Send anyway?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="871"/>
+        <location filename="../assets/ChatCard.qml" line="901"/>
         <source>Send anyway</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="872"/>
+        <location filename="../assets/ChatCard.qml" line="902"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../assets/ChatCard.qml" line="894"/>
+        <location filename="../assets/ChatCard.qml" line="924"/>
         <source>Attach files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -198,49 +216,57 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="905"/>
-        <location filename="../src/ui/ChatController.cpp" line="2335"/>
+        <location filename="../src/ui/ChatController.cpp" line="931"/>
+        <location filename="../src/ui/ChatController.cpp" line="2372"/>
         <source>Maximum 10 attachments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="1075"/>
+        <location filename="../src/ui/ChatController.cpp" line="1101"/>
         <source>Someone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="1128"/>
+        <location filename="../src/ui/ChatController.cpp" line="1154"/>
         <source>%1 is typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="1130"/>
+        <location filename="../src/ui/ChatController.cpp" line="1156"/>
         <source>%1 and %2 are typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="1132"/>
+        <location filename="../src/ui/ChatController.cpp" line="1158"/>
         <source>%1, %2, and %3 are typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="1137"/>
+        <location filename="../src/ui/ChatController.cpp" line="1163"/>
         <source>Several people are typing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="2320"/>
+        <location filename="../src/ui/ChatController.cpp" line="2357"/>
         <source>Attachment file not found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="2330"/>
+        <location filename="../src/ui/ChatController.cpp" line="2367"/>
         <source>Attachment is too large</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/ChatController.cpp" line="2369"/>
+        <location filename="../src/ui/ChatController.cpp" line="2406"/>
         <source>%1 files</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>EmojiPanel</name>
+    <message>
+        <location filename="../assets/components/EmojiPanel.qml" line="29"/>
+        <source>Discord needs Nitro to use this emoji here.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
